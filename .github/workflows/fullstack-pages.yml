@@ -1,0 +1,67 @@
+name: Full stack and Pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  public:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build web client and API
+        run: |
+          npm --prefix backend ci --no-audit --no-fund
+          npm --prefix frontend ci --no-audit --no-fund
+          npm run bundle:backend
+          npm run build:frontend
+      - name: Run browser against Hono and isolated SQLite
+        env:
+          FRONTEND_DIST: ${{ github.workspace }}/frontend/.output/public
+          SQLITE_PATH: ${{ runner.temp }}/integration.sqlite3
+          STORAGE_PATH: ${{ runner.temp }}/media
+          PORT: '15679'
+        run: |
+          npm install --prefix integration --no-save --no-audit --no-fund playwright-core@1.56.1
+          node backend/dist/entry/server.mjs > "$RUNNER_TEMP/api.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:15679/api/v1/health || { tail -50 "$RUNNER_TEMP/api.log"; exit 1; }
+          node integration/browser.mjs
+      - name: Build and verify isolated Pages preview
+        run: |
+          NUXT_APP_BASE_URL=/huobao/ npm run build:frontend
+          node integration/preview.mjs
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event.repository.private == false && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: frontend/.output/public
+  publish:
+    needs: test
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment
