@@ -1,0 +1,29 @@
+{
+  "name": "huobao-drama-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --port 3013",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "test": "node --test tests/prompt-mentions.test.mjs tests/useMedia-poster-bin.test.mjs tests/watch-async-result-timeout.test.mjs tests/optimization-features.test.mjs tests/ai-config-defaults.test.mjs tests/official-provider-settings.test.mjs tests/agnes-video-protocol.test.mjs tests/script-persistence.test.mjs tests/storyboard-steps.test.mjs tests/storyboard-display.test.mjs tests/asset-delete-image.test.mjs tests/task-drawer-delete.test.mjs tests/asset-management.test.mjs tests/asset-pull.test.mjs tests/asset-pull-local-state.test.mjs tests/detail-delete-episode.test.mjs tests/episode-segment-params.test.mjs tests/storyboard-inline-edit.test.mjs",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "driver.js": "^1.8.0",
+    "lucide-vue-next": "^0.511.0",
+    "nuxt": "^3.17.5",
+    "vue": "^3.5.13",
+    "vue-i18n": "^11.4.10",
+    "vue-router": "^4.5.1",
+    "vue-sonner": "^1.2.4"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  },
+  "allowScripts": {
+    "esbuild@0.27.4": true,
+    "@parcel/watcher@2.5.6": true
+  }
+}
