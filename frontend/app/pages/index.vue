@@ -155,6 +155,7 @@
     </div>
 
     <!-- Create Project Modal -->
+    <Teleport to="body">
     <div v-if="showCreate" class="overlay" @click.self="showCreate = false">
       <div class="dialog create-dialog">
         <div class="dialog-head">
@@ -173,19 +174,18 @@
               <input v-model="form.title" class="input" :placeholder="t('index.createDialog.namePlaceholder')" required autofocus />
             </label>
             <label class="field">
-              <span class="field-label">{{ t('index.createDialog.style') }}</span>
-              <BaseSelect v-model="form.style" :options="styleSelectOptions" :placeholder="t('index.createDialog.stylePlaceholder')" searchable />
-              <span v-if="selectedStyleDesc" class="field-hint">{{ selectedStyleDesc }}</span>
-            </label>
-            <label class="field">
               <span class="field-label">{{ t('index.createDialog.aspectRatio') }}</span>
               <BaseSelect v-model="form.aspect_ratio" :options="aspectRatioOptions" :placeholder="t('index.createDialog.aspectRatioPlaceholder')" :searchable="false" />
               <span class="field-hint">{{ t('index.createDialog.aspectRatioHint') }}</span>
             </label>
+            <StylePicker v-model="form.style" :presets="stylePresets" />
           </div>
           <div class="dialog-foot">
+            <label v-if="chosenSample" class="use-sample">
+              <input type="checkbox" v-model="withSample"> 将样片原文带入第一集
+            </label>
             <button type="button" class="btn btn-ghost" @click="showCreate = false">{{ t('common.cancel') }}</button>
-            <button type="submit" class="btn btn-primary">
+            <button type="submit" :disabled="creating" class="btn btn-primary">
               <Plus :size="14" :stroke-width="2.2" />
               {{ t('index.createDialog.submit') }}
             </button>
@@ -194,6 +194,7 @@
       </div>
     </div>
 
+    </Teleport>
     <ConfirmDialog
       :open="!!dramaToDelete"
       :title="t('index.deleteDialog.title')"
@@ -216,8 +217,10 @@ import {
   MoreHorizontal,
   Sparkles,
 } from 'lucide-vue-next'
-import { dramaAPI, stylePresetAPI } from '~/composables/useApi'
+import samples from '~/style-samples.json'
+import { dramaAPI, episodeAPI, stylePresetAPI } from '~/composables/useApi'
 import { thumbOf, thumbFallback } from '~/composables/useMedia'
+import StylePicker from '~/components/StylePicker.vue'
 import BaseSelect from '~/components/BaseSelect.vue'
 import { startTour, autoTour } from '~/composables/useTour'
 
@@ -251,8 +254,10 @@ const dramaToDelete = ref(null)
 const deletingDrama = ref(false)
 const form = ref({ title: '', style: '', aspect_ratio: '16:9' })
 const stylePresets = ref([])
-const styleSelectOptions = computed(() => stylePresets.value.map(p => ({ label: p.name, value: p.value })))
-const selectedStyleDesc = computed(() => stylePresets.value.find(p => p.value === form.value.style)?.description || '')
+const withSample = ref(false)
+const creating = ref(false)
+const chosenSample = computed(() => samples.find(s => s.value === form.value.style))
+watch(showCreate, () => { withSample.value = false })
 
 const aspectRatioOptions = computed(() => ([
   { label: t('index.ratio.landscape'), value: '16:9' },
@@ -365,13 +370,25 @@ async function load() {
 }
 
 async function create() {
-  if (!form.value.title?.trim()) return
+  if (creating.value || !form.value.title?.trim()) return
+  creating.value = true
+  const sample = withSample.value && chosenSample.value
   try {
     const d = await dramaAPI.create(form.value)
+    if (sample) {
+      try {
+        const ep = await episodeAPI.create({ drama_id:d.id, title:sample.name })
+        await episodeAPI.update(ep.id, { content:sample.source })
+      } catch (e) {
+        toastError(e)
+      }
+    }
     showCreate.value = false
     navigateTo(`/drama/${d.id}`)
   } catch (e) {
     toastError(e)
+  } finally {
+    creating.value = false
   }
 }
 
@@ -408,7 +425,10 @@ function fmtDate(s) {
   return d.toLocaleDateString(locale.value === 'zh' ? 'zh-CN' : locale.value, { month: 'short', day: 'numeric' })
 }
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  if (new URLSearchParams(location.search).has("styles")) showCreate.value = true
+})
 
 const INDEX_TOUR = [
   { element: '#__nuxt', titleKey: 'tour.index.welcome.title', descKey: 'tour.index.welcome.desc' },
@@ -744,7 +764,10 @@ onMounted(() => setTimeout(() => autoTour('index', INDEX_TOUR, t), 600))
 .empty-desc { font-size: 13px; color: var(--text-2); max-width: 300px; line-height: 1.6; }
 
 /* Create Dialog */
-.create-dialog { width: 468px; max-width: calc(100vw - 32px); }
+.use-sample {display:flex;gap:6px;align-items:center;margin-right:auto;font-size:13px;cursor:pointer}
+.use-sample input {accent-color:var(--accent)}
+@media(max-width:550px){.dialog-foot{flex-wrap:wrap}.use-sample{width:100%}}
+.create-dialog { width: 1080px; max-height: calc(100dvh - 32px); display:flex; flex-direction:column; max-width: calc(100vw - 32px); }
 .dialog-head-copy { display: flex; flex-direction: column; gap: 2px; }
 .dialog-desc { font-size: 12.5px; color: var(--text-2); }
 .modal-icon {
@@ -759,7 +782,7 @@ onMounted(() => setTimeout(() => autoTour('index', INDEX_TOUR, t), 600))
   justify-content: center;
 }
 .dialog-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.dialog-body { display: flex; flex-direction: column; gap: 16px; }
+.dialog-body {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;overflow-y:auto;min-height:0}.dialog-body :deep(.picker){grid-column:1/-1;min-width:0}@media(max-width:700px){.dialog-body{display:flex;flex-direction:column}}
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-label { font-size: 12.5px; font-weight: 600; color: var(--text-1); }
 .required { color: var(--error); }

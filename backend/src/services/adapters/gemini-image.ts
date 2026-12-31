@@ -27,7 +27,8 @@ export class GeminiImageAdapter implements ImageProviderAdapter {
     const isGemini3Image = /gemini-3.*image/.test(modelName)
     const isOfficialHost = /generativelanguage\.googleapis\.com/.test(config.baseUrl || '')
 
-    if (isGemini3Image && isOfficialHost) {
+    // 参考图需要下方的多模态 parts，否则纯文字 input 会丢弃项目封面与造型参考。
+    if (isGemini3Image && isOfficialHost && !record.referenceImages) {
       return finalizeProviderRequest({
         url: joinProviderUrl(config.baseUrl, '/v1beta', '/interactions'),
         method: 'POST',

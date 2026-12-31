@@ -1,11 +1,28 @@
 // Loaded only by the Pages build. No remote API or persistent credentials.
 (() => {
-  const key = 'huobao:pages:projects:v1'
-  const load = () => JSON.parse(sessionStorage.getItem(key) || 'null') ?? [
-    { id: 1, title: '雨夜来信', style: '电影写实', status: 'draft', aspect_ratio: '16:9',
-      created_at: '2026-01-01T12:00:00Z', updated_at: '2026-01-01T12:00:00Z',
-      episodes: [], characters: [], scenes: [], props: [] }
-  ]
+  const key = 'huobao:pages:projects:v3'
+  const samples = window.huobaoStyles
+  const seed = (s, index) => {
+    const id = index + 1
+    const date = new Date(Date.UTC(2026,11,31,8,0,-index)).toISOString()
+    const image = role => '/huobao/styles/' + s.value + '-' + role + '.webp'
+    const asset = (role, prompt) => ({
+      id, drama_id:id, episode_id:id, created_at:date, image_url:image(role),
+      final_prompt:s.prompt + ', ' + prompt
+    })
+    return {
+      id, title:'风格试拍 · ' + s.name, style:s.value, status:'draft', aspect_ratio:'16:9',
+      thumbnail:image('cover'), created_at:date, updated_at:date,
+      episodes:[{ id, drama_id:id, episode_number:1, title:s.name, resolution:'720p',
+        content:s.source, script_content:s.script, segment_duration_sec:10, duration:10,
+        status:'draft', created_at:date, storyboards:[] }],
+      characters:[{...asset('character',s.appearance+'，单人全身，素色背景'), name:s.who,role:'主角',appearance:s.appearance,stylings:[]}],
+      scenes:[{...asset('scene',s.place+'，'+s.description+'，空镜'),location:s.place,prompt:s.description}],
+      props:[{...asset('prop',s.prop+'，单件，素色背景'),name:s.prop,description:s.prop}]
+    }
+  }
+  const load = () => JSON.parse(sessionStorage.getItem(key) || 'null') ?? samples.map(seed)
+  window.huobaoCatalog = JSON.parse(sessionStorage.getItem(key + ':catalog') || 'null') || window.huobaoCatalog
   const original = window.fetch.bind(window)
   const reply = data => Response.json({ code: 200, data })
   window.fetch = async (input, options = {}) => {
@@ -14,13 +31,72 @@
     const path = url.pathname.slice('/api/v1'.length)
     const method = options.method || 'GET'
     const items = load()
-    if (path === '/settings/tours-seen') return reply({ seen: ['index','detail'] })
+    if (path === '/settings/tours-seen') return reply({ seen: ['index','detail','episode','assets','settings'] })
     if (path === '/auth/status') return reply({ required: false })
-    if (path === '/style-presets') return reply(['电影写实','国风动画','水彩插画'].map(value => ({value,label:value,name:value})))
+    if (path === '/style-presets') return reply(samples.map(({value,name,description,prompt},i) => ({id:i+1,value,name,description,prompt,is_active:true})))
     if (path === '/dramas' && method === 'GET') return reply({ items })
+    if (path === '/assets' && method === 'GET') {
+      const assets = items.flatMap(d => ['character','scene','prop'].flatMap(role =>
+        d[role+'s'].map(a => ({
+          id:role+'-'+a.id, type:'image', source_type:role, name:a.name || a.location,
+          bound:true, drama_id:d.id, drama_title:d.title, episode_number:1, episode_id:a.episode_id,
+          local_path:a.image_url, url:a.image_url, thumb_url:a.image_url, exists:true, missing:false, created_at:a.created_at
+        }))))
+      return reply({ items:assets, total:assets.length })
+    }
     const save = data => {
       sessionStorage.setItem(key, JSON.stringify(items))
       return reply(data)
+    }
+    const lang = url.searchParams.get('lang') || 'zh'
+    const catalog = window.huobaoCatalog[lang] || window.huobaoCatalog.zh
+    const [, resource, id, child] = path.split('/')
+    if (resource === 'skills' || resource === 'prompts') {
+      const rows = catalog[resource]
+      const row = rows.find(r => (r.id || r.agent_type) === decodeURIComponent(path.slice(resource.length+2)))
+      if (method === 'GET') return reply(id ? row : rows)
+      if (row && method === 'PUT') {
+        const field = resource === 'skills' ? 'content' : 'system_prompt'
+        row[field] = JSON.parse(options.body)[field]
+        sessionStorage.setItem(key + ':catalog', JSON.stringify(window.huobaoCatalog))
+        return reply(row)
+      }
+    }
+    if (path === '/episodes' && method === 'POST') {
+      const body = JSON.parse(options.body)
+      const d = items.find(d => d.id === Number(body.drama_id))
+      if (d) {
+        const n = 1 + Math.max(0,...d.episodes.map(e => e.episode_number))
+        const ep = { ...body, title:body.title || '第' + n + '集', id:Date.now(), episode_number:n,
+          created_at:new Date().toISOString(), status:'draft', storyboards:[] }
+        d.episodes.push(ep)
+        return save(ep)
+      }
+    }
+    if (resource === 'episodes' && id) {
+      const d = items.find(d => d.episodes.some(e => e.id === Number(id)))
+      const ep = d?.episodes.find(e => e.id === Number(id))
+      if (ep) {
+        if (!child && method === 'PUT') {
+          Object.assign(ep, JSON.parse(options.body))
+          return save(ep)
+        }
+        if (!child && method === 'DELETE') {
+          d.episodes = d.episodes.filter(e => e !== ep)
+          return save({})
+        }
+        if (method === 'GET') {
+          if (child === 'storyboards') return reply(ep.storyboards)
+          if (['characters','scenes','props'].includes(child)) return reply(ep.id === d.id ? d[child] : [])
+          if (child === 'generation-tasks') return reply({tasks:[], merges:[]})
+          if (child === 'video-prompts-status') return reply({status:'idle'})
+          if (child === 'extract-status') return reply({})
+        }
+      }
+    }
+    if (resource === 'storyboards' && method === 'PUT') {
+      const sb = items.flatMap(d => d.episodes.flatMap(e => e.storyboards)).find(s => s.id === Number(id))
+      if (sb) { Object.assign(sb,JSON.parse(options.body)); return save(sb) }
     }
     if (path === '/dramas' && method === 'POST') {
       const { title, style, aspect_ratio } = JSON.parse(options.body)
@@ -47,9 +123,15 @@
     return Response.json({code: 403, message:'此功能需要完整后端，请在本地运行。'}, {status:403})
   }
   document.addEventListener('DOMContentLoaded', () => {
+    const disableKeys = () => document.querySelectorAll('input[type=password]:not(:disabled)').forEach(input => {
+      input.disabled = true
+      input.placeholder = '演示版不接收 API Key'
+    })
+    disableKeys()
+    new MutationObserver(disableKeys).observe(document.body,{childList:true,subtree:true})
     const note = document.createElement('aside')
     note.id = 'preview-note'
-    note.textContent = '演示版 · 项目仅保存在当前标签页，AI 生成需本地后端。请勿输入密钥或私人素材。'
+    note.textContent = '风格样片 · 64 组原创测试，图片为预生成参考。修改仅存于此标签页，在线演示不接收密钥。'
     document.body.append(note)
   })
 })()

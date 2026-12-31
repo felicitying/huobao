@@ -1,5 +1,5 @@
 import { chromium } from 'playwright-core'
-import { readFile, writeFile, copyFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve, extname } from 'node:path'
 import assert from 'node:assert/strict'
@@ -10,12 +10,32 @@ assert.ok(html.includes('/huobao/_nuxt/'), 'Nuxt project base missing')
 const preview = html.replace('<head>', `<head><script src="/huobao/pages-demo.js"></script>
 <style>
 #preview-note{position:fixed;bottom:0;left:0;right:0;text-align:center;background:#17233b;color:#fff;padding:9px;font:13px/1.5 system-ui;z-index:9999;pointer-events:none}
-body .config-banner,body .topbar-nav,body .tour-help-btn{display:none!important}
+body:has(.create-dialog) #preview-note,body .config-banner{display:none!important}
 body .content{padding-bottom:70px}
 </style>`).replaceAll('href="/favicon.png','href="/huobao/favicon.png')
-await copyFile('integration/pages-demo.js', root + '/pages-demo.js')
+const catalog = {}
+for (const lang of ['zh','en','ko','ja']) {
+  const suffix = lang === 'zh' ? '' : '.' + lang
+  const prompts = [], skills = []
+  for (const type of ['script_rewriter','extractor','storyboard_breaker','storyboard_optimizer','prompt_generator']) {
+    const id = type.replaceAll('_','-')
+
+    const raw = await readFile('backend/workspace/prompts/' + type + suffix + '.md','utf8')
+    const name = raw.match(/^name: *(.*)$/m)?.[1] || type
+    prompts.push({agent_type:type, name, system_prompt:raw.split('---').slice(2).join('---').trim()})
+    const ids = type === 'prompt_generator' ? ['character','scene','prop','video'].map(t=> id + '/' + t + '-prompt') : [id]
+    for (const skill of ids) {
+      const content = await readFile('backend/workspace/skills/' + skill + '/SKILL' + suffix + '.md','utf8')
+      skills.push({id:skill, name:content.match(/^ +title: *(.*)$/m)?.[1] || skill, content, description:content.match(/^description: *(.*)$/m)?.[1] || ''})
+    }
+  }
+  catalog[lang] = {prompts, skills}
+}
+const samples = JSON.parse(await readFile('frontend/app/style-samples.json','utf8'))
+assert.equal(samples.length,64)
+await writeFile(root + '/pages-demo.js', 'window.huobaoStyles=' + JSON.stringify(samples) + ';\nwindow.huobaoCatalog=' + JSON.stringify(catalog) + ';\n' + await readFile('integration/pages-demo.js','utf8'))
 for (const file of ['index.html','404.html','200.html']) await writeFile(root + '/' + file, preview)
-const types = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json', '.png':'image/png', '.svg':'image/svg+xml' }
+const types = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.svg':'image/svg+xml' }
 const server = createServer(async (req,res) => {
   const path = new URL(req.url, 'http://localhost').pathname
   const file = resolve(root, path.slice(8) || 'index.html')
@@ -27,7 +47,7 @@ const server = createServer(async (req,res) => {
   } catch { res.writeHead(404, {'Content-Type':'text/html'}).end(preview) }
 })
 await new Promise(done => server.listen(0, '127.0.0.1', done))
-const browser = await chromium.launch({ channel:'chrome' })
+const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath:process.env.CHROME_PATH } : { channel:'chrome' }) })
 try {
   const page = await browser.newPage()
   page.setDefaultTimeout(12000)
@@ -36,13 +56,54 @@ try {
   page.on('request', req => { if (req.url().includes('/api/')) calls.push(req.url()) })
   await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/')
   await page.locator('#preview-note').waitFor()
-  await page.locator('.project-name').waitFor()
+  await page.locator('.project-name').first().waitFor()
+  assert.equal(await page.locator('.project-name').count(),64)
+  await page.evaluate(async()=>{
+    for (const s of window.huobaoStyles) await Promise.all(['cover','character','scene','prop'].map(async role=>{
+      const img=new Image()
+      img.src='/huobao/styles/'+s.value+'-'+role+'.webp'
+      await img.decode()
+    }))
+  })
+  assert.equal(await page.locator('.topbar-nav .nav-link:visible').count(),3)
+  for (const [i,selector] of [[1,'.assets-page'],[2,'.settings-page'],[0,'.project-name']]) {
+    await page.locator('.topbar-nav .nav-link').nth(i).click()
+    await page.locator(selector).first().waitFor()
+    if(i===1){
+      await page.locator('.assets-grid .asset-name').first().waitFor()
+      assert.equal(await page.locator('.assets-grid .asset-name').count(),192)
+    }
+  }
+  await page.locator('.gallery-card').first().click()
+  await page.locator('.page-tabs .tab-btn').nth(1).click()
+  await page.locator('.asset-card img, .character-asset-card img').first().waitFor()
+  await page.locator('.page-tabs .tab-btn').first().click()
+  await page.locator('.ep-card').first().click()
+  await page.locator('.studio').waitFor()
+  await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/')
   await page.locator('.head-actions .btn-primary').click()
+  const firstTile=page.locator('[data-style="3d"]')
+  assert.ok((await firstTile.boundingBox()).height>75)
+  await page.locator('[data-style="film-56"]').click()
+  await page.locator('.thumbs button').last().click()
+  await page.locator('.hero img').evaluate(el=>el.decode())
+  const footer = await page.locator('.create-dialog button[type=submit]').boundingBox()
+  assert.ok(footer.y+footer.height <= page.viewportSize().height)
+  if(process.env.PICKER_SCREENSHOT) await page.screenshot({path:process.env.PICKER_SCREENSHOT})
   await page.locator('.create-dialog input[required]').fill('预览验证')
+  await page.locator('.use-sample input').check()
   await page.locator('.create-dialog button[type=submit]').click()
   await page.locator('h1.page-title', { hasText:'预览验证' }).waitFor()
   await page.reload()
   await page.locator('h1.page-title', { hasText:'预览验证' }).waitFor()
+  await page.locator('.ep-card').first().waitFor()
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/?styles=1')
+  await page.locator('.create-dialog input[type=search]').fill('写意武侠')
+  await page.locator('[data-style="film-09"]').click()
+  await page.locator('.hero img').evaluate(el=>el.decode())
+  assert.ok(await page.locator('.create-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  if(process.env.MOBILE_SCREENSHOT) await page.screenshot({path:process.env.MOBILE_SCREENSHOT})
   assert.deepEqual(calls, [])
   console.log('PASS: Pages preview, isolated data and deep link reload')
 } finally {

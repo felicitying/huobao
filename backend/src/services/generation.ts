@@ -2,6 +2,8 @@
  * 统一生成任务服务 — 图片/视频生成共用 sys_task 表与同一条生命周期：
  * 创建(processing) → 适配器构建请求 → 同步完成或异步轮询 → 下载落盘 → 回写业务表
  */
+import { assetStyle } from './style-preset.js'
+import { fileURLToPath } from 'node:url'
 import { db, getInsertId, schema } from '../db/index.js'
 import { and, desc, eq, gt, isNull, type SQL } from 'drizzle-orm'
 import fs from 'node:fs'
@@ -14,7 +16,7 @@ import { getConfigById, resolveGenerationConfig } from './ai.js'
 import { now } from '../utils/response.js'
 import { downloadFile, fetchImageAsCompressedDataUrl, generateImageThumb, readImageAsCompressedDataUrl, readImageAsDataUrl, saveBase64Image } from '../utils/storage.js'
 import { extractVideoPoster } from '../utils/video-poster.js'
-import { getImageAdapter, getVideoAdapter } from './adapters/registry.js'
+import { getImageAdapter, getVideoAdapter, resolveImageAdapterKey } from './adapters/registry.js'
 import type { AIConfig } from './adapters/types.js'
 import { calculateFiremuxImageCost, calculateFiremuxVideoCost, isFiremuxBaseUrl, type FiremuxCostResult } from './firemux-pricing.js'
 import { signPublicStaticUrl } from '../middleware/auth.js'
@@ -121,6 +123,13 @@ export async function generateImage(params: GenerateImageParams): Promise<number
   const config = await resolveGenerationConfig('image', params.configId)
   if (!config) throw new Error('未配置图片模型，请先到「设置」页添加并启用 AI 服务')
 
+  const role = params.characterId ? 'character' : params.sceneId ? 'scene' : params.propId ? 'prop' : null
+  const style = role && params.dramaId ? await assetStyle(params.dramaId, params.prompt, role) : null
+  const protocol = resolveImageAdapterKey(config.provider, config.protocol)
+  const canReference = protocol === 'gemini' || protocol === 'volcengine' || protocol === 'hxyyds' ||
+    (protocol === 'openai' && /^(?:gpt|agnes)-image-/.test(params.model || config.model || ''))
+  const styleReference = canReference && style?.value && /^(?:3d|anime|ghibli|watercolor|comic|guofeng|webtoon|noir|film-[0-9]{2})$/.test(style.value)
+    ? style.value : undefined
   const id = await createTask('image', config, {
     storyboardId: params.storyboardId,
     dramaId: params.dramaId,
@@ -128,13 +137,14 @@ export async function generateImage(params: GenerateImageParams): Promise<number
     characterId: params.characterId,
     stylingId: params.stylingId,
     propId: params.propId,
-    prompt: params.prompt,
+    prompt: style?.prompt || params.prompt,
     model: params.model || config.model,
   }, {
     size: params.size || '1920x1080',
     frameType: params.frameType,
     stylingId: params.stylingId,
     referenceImages: params.referenceImages,
+    styleReference,
   })
 
   logTaskStart('ImageTask', 'enqueue', {
@@ -545,10 +555,23 @@ async function processTask(id: number, config: AIConfig) {
     if (type === 'image') {
       const adapter = getImageAdapter(config.provider, config.protocol)
       const resolvedReferenceImages = await normalizeReferenceImages(params.referenceImages)
+      let imagePrompt = record.prompt
+      if (typeof params.styleReference === 'string' && /^[a-z0-9-]+$/.test(params.styleReference)) {
+        const file = params.styleReference + '-cover.webp'
+        const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+        const dirs = [process.env.FRONTEND_DIST, path.join(root, 'frontend/app/public'), path.join(root, 'frontend/dist')]
+        const ref = dirs.filter(Boolean).map(dir => path.join(dir!, 'styles', file)).find(p => fs.existsSync(p))
+        if (ref) {
+          const sharp = (await import('sharp')).default
+          const buffer = await sharp(ref).png().toBuffer()
+          resolvedReferenceImages.push('data:image/png;base64,' + buffer.toString('base64'))
+          imagePrompt += '\n最后一张参考图仅用于匹配绘制媒介、用光、配色与材质。主体、造型、构图遵循本次资产描述，不复制参考中的人物或物件。'
+        }
+      }
       ;({ url, method, headers, body } = await adapter.buildGenerateRequest(config, {
         id: record.id,
         model: record.model,
-        prompt: record.prompt,
+        prompt: imagePrompt,
         size: params.size,
         frameType: params.frameType,
         referenceImages: resolvedReferenceImages.length ? JSON.stringify(resolvedReferenceImages) : null,
