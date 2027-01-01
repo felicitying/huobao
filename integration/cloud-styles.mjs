@@ -168,7 +168,8 @@ async function run(page,s){
   // A prior request without an image may have been charged. Never submit that role again.
   const used=new Set(row.previous?.flatMap(p=>p.assets.map(a=>a.role))||[])
   const available=items.filter(x=>!used.has(x.role))
-  const selected=available.find(x=>x.lead)||available.find(x=>x.role==='character')||available[0]
+  const selected=available.find(x=>x.lead)||available.find(x=>x.role==='character')
+    ||available.find(x=>!items.some(y=>y.role!==x.role&&y.name===x.name))||available[0]
   ensure(selected,'no-asset')
   for(const {role,name,entity,extracted} of [selected]){
     stage='prompt-'+role
@@ -180,7 +181,8 @@ async function run(page,s){
     stage='submit-'+role
     await page.reload()
     await page.locator('.page-tabs .tab-btn').nth(1).click()
-    const card=page.locator('.asset-card, .character-asset-card').filter({has:page.getByText(name,{exact:true})}).first()
+    const id=entity.split('/').at(-1)
+    const card=page.locator('[data-asset-key="'+role+':'+id+'"]')
     const button=card.getByRole('button',{name:/^生成(?:图片)?$/})
     const response=page.waitForResponse(r=>r.url()===base+'/api/v1'+entity+'/generate-image'&&r.request().method()==='POST')
     await button.click()

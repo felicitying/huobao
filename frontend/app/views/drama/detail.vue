@@ -227,6 +227,7 @@
               <article
                 v-for="m in g.items"
                 :key="'character-' + m.id"
+                :data-asset-key="g.kindKey + ':' + m.id"
                 class="card character-asset-card"
                 tabindex="0"
                 role="button"
@@ -281,6 +282,7 @@
               <div
                 v-for="m in g.items"
                 :key="g.kindKey + '-' + m.id"
+                :data-asset-key="g.kindKey + ':' + m.id"
                 :class="['card', 'asset-card', 'asset-click-card', g.kindKey === 'prop' ? 'prop-card' : '']"
                 tabindex="0"
                 role="button"
