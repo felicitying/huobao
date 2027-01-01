@@ -1,0 +1,41 @@
+{
+  "style": "3d",
+  "run": "53071097666",
+  "source": "施耐庵《水浒传》第二十三回",
+  "quote": "这武松提了哨棒，大著步，自过景阳冈来。约行了四五里路，来到冈子下，",
+  "started": "2027-01-01T01:45:15.412Z",
+  "assets": [
+    {
+      "role": "character",
+      "name": "武松",
+      "prompt": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，三十岁上下的壮年男子，身形高大魁梧，肩宽背厚，臂膀筋肉虬结，站定时如铁塔般沉稳，面庞方正，颧骨高耸，下颌线条硬朗，浓眉斜飞入鬓，一双虎目炯炯有神，目光沉定锐利，鼻梁挺直，唇线紧抿，嘴角少有笑意，神情冷峻克制，眉宇间透出悍勇与孤傲，肤色是常年风霜日晒后的古铜色，脸颊与手背有细微的旧疤与粗糙纹理，脖颈粗壮，青筋隐现，脊背挺直，举手投足间自带不怒自威的豪气，头发以深色布巾束起，额前无碎发，鬓角利落，身穿黑色粗布短打劲装，交领窄袖，腰间系一条深褐色宽布带，下着同色束腿长裤，裤脚扎入黑色布靴，靴面有磨损痕迹，素面无妆饰，仅见风霜之色，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感",
+      "taskId": 1,
+      "submitted": "2027-01-01T01:45:44.593Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:46:31.046Z"
+    },
+    {
+      "role": "scene",
+      "name": "景阳冈冈子下",
+      "prompt": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 固定机位广角镜头，清晰的建立镜头，景阳冈山脚冈子下的荒野小径，古朴荒凉的年代质感，深夜，前景（画面左下角一丛被月光勾出银白边缘的杂草与一块嶙峋山石，右侧斜伸入画面的松枝形成框景）、中景（碎石铺就的荒野小径自画面下方蜿蜒向纵深延伸，路面碎石大小不一、缝隙间浮着一层贴地流动的薄雾，小径两侧是高大茂密的松林，松干粗壮、松枝交错遮天）、后景（小径尽头隐入黑沉沉的冈顶轮廓，冈顶山石嶙峋，隐没在夜色深处）三层分层构图，出入口（小径自画面下方前景进入，向画面中央偏右的纵深延伸，尽头没入松林与冈顶之间，无任何人工建筑与灯火），地面（碎石铺地，石面粗糙、缝隙间杂草丛生，薄雾贴地流动），墙面（无人工墙面，两侧为密不透风的松林与嶙峋山石构成的天然屏障），主要陈设（小径居中贯穿画面，左侧山石与杂草丛紧贴路边，右侧松林更密、松枝低垂压向路面，远处冈顶轮廓位于画面中央偏右上方），空间结构连续、自洽，玄青色月光从松林缝隙间倾泻而下，冷调蓝青主光，光斑零散落在碎石与雾面上，雾气被月光照出朦胧的银白边缘，明暗对比强烈，暗部深沉，氛围幽冷、寂静、暗藏凶险，画面中没有任何人物，空场景，电影质感",
+      "taskId": 2,
+      "submitted": "2027-01-01T01:46:31.053Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:47:10.480Z"
+    },
+    {
+      "role": "prop",
+      "name": "哨棒",
+      "prompt": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一根长约六尺的硬木长棒，棒身粗直，通体覆着一层琥珀色的旧漆，漆面因长年握持而磨出温润的光泽，局部漆皮剥落露出深褐色木纹，棒身中段缠有数圈深色麻绳作握把，绳结处略有起毛，棒头略粗，边缘有磕碰留下的细小缺口与浅色划痕，整体陈旧而结实，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+      "taskId": 3,
+      "submitted": "2027-01-01T01:47:10.489Z",
+      "width": 2880,
+      "height": 2880,
+      "completed": "2027-01-01T01:47:43.518Z"
+    }
+  ],
+  "complete": true,
+  "script": "## S01 | 外景 · 景阳冈冈子下 | 深夜\n\n玄青色的月光从松林间倾泻而下，雾气贴着地面缓缓流动。武松提着哨棒，大步踏过碎石，靴底碾出细响。他走到冈子下，脚步一顿，抬头望向黑沉沉的冈顶。\n\n武松：（低声自语）四五里路，到了。\n\n他握紧哨棒，棒身被月光照出一层琥珀色的旧漆光泽。他深吸一口气，抬脚继续往冈上走。"
+}
