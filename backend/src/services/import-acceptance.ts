@@ -39,7 +39,7 @@ export function importAcceptance(){
         if(!r.script||r.style!==value)continue
         const ts=new Date().toISOString()
         const dates={createdAt:ts,updatedAt:ts}
-        const audit=(inventory as Record<string,{add:string[][];recent?:boolean}>)[value]
+        const audit=(inventory as Record<string,{add:string[][];recent?:boolean;aliases?:Record<string,string>}>)[value]
         const items=[...(r.extracted||r.assets)]
         const additions=(audit?.add||[]).map(([role,name,detail])=>({role:role as Item['role'],name,detail}))
         const keyOf=(item:Item)=>JSON.stringify([item.role,item.name])
@@ -65,6 +65,7 @@ export function importAcceptance(){
           prior?.added?.includes(keyOf(item)) || (project&&!prior?.added&&!audit?.recent)
         )
         if(project){
+          items.length=0
           dramaId=project.id
           const episode=tx.select().from(schema.episodes).where(and(eq(schema.episodes.dramaId,dramaId),eq(schema.episodes.episodeNumber,1))).get()
           if(!episode||episode.deletedAt){skipped++;continue}
@@ -74,16 +75,22 @@ export function importAcceptance(){
             if(!['character','scene','prop'].includes(job.role))continue
             const table=job.role==='character'?schema.characters:job.role==='scene'?schema.scenes:schema.props
             const label=job.role==='scene'?schema.scenes.location:job.role==='character'?schema.characters.name:schema.props.name
-            const asset=tx.select({id:table.id,imageUrl:table.imageUrl,deletedAt:table.deletedAt}).from(table)
-              .where(and(eq(table.dramaId,dramaId),eq(label,job.name))).get()
-            if(!asset||asset.imageUrl||asset.deletedAt)continue
+            const findAsset=(name:string)=>tx.select({id:table.id,imageUrl:table.imageUrl,deletedAt:table.deletedAt}).from(table)
+              .where(and(eq(table.dramaId,dramaId),eq(label,name))).get()
+            const alias=audit?.aliases?.[keyOf(job)]
+            const asset=findAsset(job.name)||(alias?findAsset(alias):null)
+            if(!asset){
+              const released=(r.extracted||[]).find(item=>keyOf(item)===keyOf(job))
+              if(released)items.push(released)
+              continue
+            }
+            if(asset.imageUrl||asset.deletedAt)continue
             const imageUrl=copy(path.join(dir,job.role+'.webp'),value+'-'+job.role+'.webp')
             tx.update(table).set({imageUrl,localPath:imageUrl}).where(eq(table.id,asset.id)).run()
             if(job.role==='scene')tx.update(schema.scenes).set({status:'completed'}).where(eq(schema.scenes.id,asset.id)).run()
             images++
             changed=true
           }
-          items.length=0
         }else{
           const thumbnail=copy(path.join(root,'styles',value+'-cover.webp'),value+'-cover.webp')
           dramaId=getInsertId(tx.insert(schema.dramas).values({

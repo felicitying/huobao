@@ -512,12 +512,12 @@
               </button>
               <button
                 class="btn"
-                :disabled="isPending(editTarget)"
-                @click="generateMaterial(editTarget)"
+                :disabled="editSaving || isPending(editTarget) || !firstEpisodeId"
+                @click="saveEdit(true)"
               >
-                {{ matHasImage(editTarget) ? t('episode.sb.regenPrompt') : (isPending(editTarget) ? t('episode.asset.generating') + '…' : t('detail.mat.genImage')) }}
+                {{ isPending(editTarget) ? t('episode.asset.generating') + '…' : (matHasImage(editTarget) ? t('episode.asset.regen') : t('detail.mat.genImage')) }}
               </button>
-              <button class="btn btn-primary" :disabled="editSaving" @click="saveEdit">
+              <button class="btn btn-primary" :disabled="editSaving" @click="saveEdit()">
                 {{ editSaving ? t('detail.mat.saving') : t('episode.asset.saveChanges') }}
               </button>
             </div>
@@ -603,7 +603,7 @@
 import { toast } from 'vue-sonner'
 import { toastError } from '~/composables/useToast'
 import { useI18n } from 'vue-i18n'
-import { dramaAPI, episodeAPI, characterAPI, sceneAPI, propAPI, uploadAPI } from '~/composables/useApi'
+import { dramaAPI, episodeAPI, characterAPI, sceneAPI, propAPI, uploadAPI, taskAPI } from '~/composables/useApi'
 import BaseSelect from '~/components/BaseSelect.vue'
 
 const { t, locale } = useI18n()
@@ -826,33 +826,42 @@ async function generateMaterial(m) {
   if (pendingMaterials.value.has(key)) return
   pendingMaterials.value = new Set(pendingMaterials.value).add(key)
   try {
-    if (m.kindKey === 'character') await characterAPI.generateImage(m.id, epId)
-    else if (m.kindKey === 'scene') await sceneAPI.generateImage(m.id, epId)
-    else await propAPI.generateImage(m.id, epId)
+    const endpoint = m.kindKey === 'character' ? characterAPI : m.kindKey === 'scene' ? sceneAPI : propAPI
+    const result = await endpoint.generateImage(m.id, epId)
+    if (!result?.image_generation_id) throw new Error(t('detail.mat.genTimeout', { kind: m.kind, name: m.name }))
     toast.success(t('detail.mat.generating', { kind: m.kind, name: m.name }))
-    pollMaterial(m)
+    void pollMaterial(m, result.image_generation_id)
   } catch (e) {
     pendingMaterials.value = new Set([...pendingMaterials.value].filter(k => k !== key))
     toastError(e)
   }
 }
 
-// 生图为异步任务：轮询重新加载 drama，直到该素材 imageUrl 出现
-async function pollMaterial(m) {
+async function pollMaterial(m, taskId) {
   const key = pendingKey(m)
-  for (let i = 0; i < 40; i++) {
-    await sleep(2500)
-    await load()
-    const d = drama.value
-    const list = m.kindKey === 'character' ? d?.characters : m.kindKey === 'scene' ? d?.scenes : d?.props
-    const rec = list?.find(x => x.id === m.id)
-    if (rec && matImage(rec)) {
-      pendingMaterials.value = new Set([...pendingMaterials.value].filter(k => k !== key))
-      return
+  try {
+    for (let i = 0; i < 120; i++) {
+      await sleep(2500)
+      const job = await taskAPI.get(taskId)
+      if (job?.status === 'failed') {
+        toast.error(job.errorMsg || job.error_msg || t('episode.asset.promptGenFailedRetry'))
+        return
+      }
+      if (job?.status === 'completed') {
+        await load()
+        if (editTarget.value && pendingKey(editTarget.value) === key) {
+          const fresh=materials.value.find(item=>pendingKey(item)===key)
+          if (fresh) editTarget.value=fresh
+        }
+        return
+      }
     }
+    toast.info(t('detail.mat.genTimeout', { kind: m.kind, name: m.name }))
+  } catch (e) {
+    toastError(e)
+  } finally {
+    pendingMaterials.value = new Set([...pendingMaterials.value].filter(k => k !== key))
   }
-  pendingMaterials.value = new Set([...pendingMaterials.value].filter(k => k !== key))
-  toast.info(t('detail.mat.genTimeout', { kind: m.kind, name: m.name }))
 }
 
 function switchToAssets() {
@@ -965,9 +974,9 @@ function closeEdit() {
   editTarget.value = null
 }
 
-async function saveEdit() {
+async function saveEdit(generateImage = false) {
   const target = editTarget.value
-  if (!target) return
+  if (!target || editSaving.value) return
   // 必填校验
   if (target.kindKey === 'character' && !String(editDraft.name ?? '').trim()) { toast.error(t('episode.create.nameRequired')); return }
   if (target.kindKey === 'scene' && !String(editDraft.location ?? '').trim()) { toast.error(t('detail.mat.locationRequired')); return }
@@ -978,9 +987,13 @@ async function saveEdit() {
     if (target.kindKey === 'character') await characterAPI.update(target.id, { name: editDraft.name, role: editDraft.role, appearance: editDraft.appearance, description: editDraft.description, styling: editDraft.styling, finalPrompt: fp })
     else if (target.kindKey === 'scene') await sceneAPI.update(target.id, { location: editDraft.location, time: editDraft.time, prompt: editDraft.prompt, lighting: editDraft.lighting, finalPrompt: fp })
     else await propAPI.update(target.id, { name: editDraft.name, type: editDraft.type, description: editDraft.description, finalPrompt: fp })
-    toast.success(t('common.saved'))
-    closeEdit()
-    load()
+    if (generateImage) {
+      await generateMaterial({ ...target, ...editDraft })
+    } else {
+      toast.success(t('common.saved'))
+      closeEdit()
+      load()
+    }
   } catch (e) {
     toastError(e)
   } finally {

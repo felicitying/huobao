@@ -14,6 +14,7 @@ const history=resolve('frontend/app/public/acceptance/results')
 const out=resolve('integration/live-output')
 const req=await load('integration/acceptance-request.json')
 const mode=process.env.STYLE_MODE || req.mode
+const recheck=mode==='repair'?await load('integration/recheck.json'):null
 const port='15694', base='http://127.0.0.1:'+port
 let stage='input', reason='invalid', browser, server
 const temp=await mkdtemp(join(tmpdir(),'style-cloud-'))
@@ -106,8 +107,13 @@ async function run(page,s){
   const dir=join(out,s.value)
   const existing=join(history,s.value,'result.json')
   const prev=await found(existing)?await load(existing):null
+  const supplement=recheck?.supplements?.[s.value]
   if(mode==='repair'){
-    if(!prev||prev.complete||!prev.script||prev.assets.some(a=>a.completed)||!prev.failure)return
+    if(!prev?.script)return
+    if(supplement){
+      ensure(prev.complete&&prev.inventoryComplete,'supplement-requires-completed-inventory')
+      if([...prev.assets,...(prev.previous||[]).flatMap(x=>x.assets)].some(a=>a.role===supplement.role))return
+    }else if(prev.complete||prev.assets.some(a=>a.completed)||!prev.failure)return
     ensure(prev.quote===source.quote,'source-changed')
   }else if(prev)return
   const drama_id=await create(page,s)
@@ -120,7 +126,12 @@ async function run(page,s){
   const row={style:s.value,run:process.env.GITHUB_RUN_ID||'local',source:source.title,quote:source.quote,started:new Date().toISOString(),assets:[],complete:false}
   await mkdir(dir,{recursive:true})
   row.extracted=[]
-  active={dir,row}
+  if(supplement){
+    row.assets=[...prev.assets]
+    row.complete=prev.complete
+    row.review=prev.review
+  }
+  active={dir,row,supplement}
   stage='rewrite'
   const message='先读取本集原文，改写为10秒中文独幕短剧并调用 save_script 保存。只要一名可见角色、一个具体地点、一件会触发转折且需要特写的关键道具，明确写出名称。只写一个人物的动作，不能加路人、群众或第二个声音。必须给唯一关键道具独立特写，写出其外形和一个被发现的异常细节，并让这个细节直接改变主人公的下一步行动。不要写其他手持物。保留原文核心动作与因果，外文译成中文。保留原作人物、时代和地点，不添加画风要求，不写闪回或分镜。'
   if(prev){
@@ -168,7 +179,8 @@ async function run(page,s){
   // A prior request without an image may have been charged. Never submit that role again.
   const used=new Set(row.previous?.flatMap(p=>p.assets.map(a=>a.role))||[])
   const available=items.filter(x=>!used.has(x.role))
-  const selected=available.find(x=>x.lead)||available.find(x=>x.role==='character')
+  const selected=supplement?items.find(x=>x.role===supplement.role&&x.name===supplement.name):
+    available.find(x=>x.lead)||available.find(x=>x.role==='character')
     ||available.find(x=>!items.some(y=>y.role!==x.role&&y.name===x.name))||available[0]
   ensure(selected,'no-asset')
   for(const {role,name,entity,extracted} of [selected]){
@@ -230,6 +242,7 @@ async function run(page,s){
   await poll(async()=>await images.count()>=1,25000)
   await images.evaluateAll(arr=>Promise.all(arr.map(img=>img.decode())))
   row.complete=true
+  if(supplement)delete row.review
   await save(dir,row)
   console.log('SAVED',s.value)
 }
@@ -250,14 +263,14 @@ try{
     }
     const part=Number(process.env.STYLE_PART||0)
     ensure(Number.isInteger(part)&&part>=0&&part<21,'part')
-    const requested=mode==='repair'?(await load('integration/recheck.json')).styles:[]
+    const requested=recheck?.styles||[]
     const batch=mode==='repair'?list.filter(s=>requested.includes(s.value)).slice(part*3,part*3+3):mode==='pilot'?list.slice(0,1):list.slice(1+part*3,4+part*3)
     for(const s of batch){
       reason='unexpected'
       console.log('START',s.value)
       try { await run(page,s) } catch(err) {
         if(active){
-          active.row.failure=stage+' / '+reason
+          active.row[active.supplement?'supplementFailure':'failure']=stage+' / '+reason
           await save(active.dir,active.row)
         }
         if(mode==='pilot'||!active||['authentication','balance','forbidden','rate-limit','endpoint'].includes(reason))throw err

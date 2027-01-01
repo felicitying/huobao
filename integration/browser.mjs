@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+import {checkStyleGallery} from './style-gallery-check.mjs'
 
 const base = 'http://127.0.0.1:15679'
 const browser = await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'})
@@ -52,6 +53,7 @@ try {
   await imgs.evaluateAll(images=>Promise.all(images.map(i=>i.decode())))
   assert.equal(await imgs.count(),3)
   console.log('PASS: import and re-import',first)
+  await checkStyleGallery(page,base)
   console.log('PASS: browser create → Hono → SQLite → rename → refresh → list → soft delete')
 } catch (err) {
   console.error(page.url(), (await page.locator('body').innerText()).slice(0, 400))
