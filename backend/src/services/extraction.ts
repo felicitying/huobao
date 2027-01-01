@@ -32,7 +32,7 @@ const EXTRACT_MESSAGES: Record<ExtractTarget, string> = {
 }
 
 /** 启动异步提取任务（立即返回）；同集同类型已在运行时返回 false；可指定文本模型覆盖 */
-export function startExtraction(episodeId: number, dramaId: number, target: ExtractTarget, opts: { model?: string; configId?: number } = {}): boolean {
+export function startExtraction(episodeId: number, dramaId: number, target: ExtractTarget, opts: { model?: string; configId?: number; primaryOnly?: boolean } = {}): boolean {
   const key = keyOf(episodeId, target)
   if (tasks.get(key)?.status === 'running') return false
 
@@ -49,7 +49,10 @@ export function startExtraction(episodeId: number, dramaId: number, target: Extr
       modelOverride: opts.model || undefined,
       textConfigId: opts.configId || undefined,
     })
-    const result = await agent.generate([{ role: 'user', content: EXTRACT_MESSAGES[target] }], {
+    const direction = opts.primaryOnly
+      ? '本次为单幕试拍。只选择本类中最重要的一项，优先主角、动作发生的主空间或引起转折的特写物品。以剧本为准，不增造。若有多个候选，按剧情重要性筛选后只保存第一项。' + EXTRACT_MESSAGES[target].replace('所有', '主要')
+      : EXTRACT_MESSAGES[target]
+    const result = await agent.generate([{ role: 'user', content: direction }], {
       maxSteps: 20,
       requestContext,
       modelSettings: { maxRetries: 0 },

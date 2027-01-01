@@ -123,7 +123,7 @@ async function run(page,s){
   row.extracted=[]
   active={dir,row}
   stage='rewrite'
-  const message='先读取本集原文，改写为10秒中文独幕短剧并调用 save_script 保存。只要一名可见角色、一个具体地点、一件会触发转折且需要特写的关键道具，明确写出名称。保留原文核心动作与因果，外文译成中文。可按题材改编时代和地点，勿另增角色、闪回或分镜。题材：'+s.name+'。视觉基调：'+s.description+'。'
+  const message='先读取本集原文，改写为10秒中文独幕短剧并调用 save_script 保存。只要一名可见角色、一个具体地点、一件会触发转折且需要特写的关键道具，明确写出名称。只写一个人物的动作，不能加路人、群众或第二个声音。必须给唯一关键道具独立特写，写出其外形和一个被发现的异常细节，并让这个细节直接改变主人公的下一步行动。不要写其他手持物。保留原文核心动作与因果，外文译成中文。可按题材改编时代和地点，勿另增角色、闪回或分镜。题材：'+s.name+'。视觉基调：'+s.description+'。'
   await api('/agent/script_rewriter/chat',{drama_id,episode_id:ep.id,message})
   row.script=clean((await episode()).script_content)
   await save(dir,row)
@@ -131,18 +131,25 @@ async function run(page,s){
   for(const role of kinds){
     stage='extract-'+role
     const target=role+'s'
-    await api(path+'/extract',{target})
+    await api(path+'/extract',{target,primary_only:true})
     await poll(async()=>{
       const status=(await api(path+'/extract-status'))[target]
       ensure(status?.status!=='error',issue(status?.error))
       return status?.status==='done'
     })
     const results=await api(path+'/'+target)
-    ensure(results.length===1,'expected-one-got-'+results.length)
+    ensure(results.length>0,'no-asset')
+    if(results.length>1){
+      const score=x=>{
+        const name=x.name||x.location||''
+        return (x.role==='主角'?100:0)+(name?row.script.split(name).length-1:0)
+      }
+      results.sort((a,b)=>score(b)-score(a))
+    }
     const item=results[0]
     const name=clean(item.name||item.location)
-    const detail=[item.appearance,item.description,item.time,item.atmosphere].filter(x=>typeof x==='string'&&x.trim()).join(' · ')
-    const extracted={role,name,detail:detail?clean(detail):''}
+    const detail=[item.appearance,item.styling,item.description,item.time,item.lighting,item.atmosphere,role==="scene"?item.prompt:null].filter(x=>typeof x==='string'&&x.trim()).join(' · ')
+    const extracted={role,name,candidates:results.map(x=>clean(x.name||x.location)),detail:detail?clean(detail):''}
     row.extracted.push(extracted)
     await save(dir,row)
     const entity='/'+target+'/'+item.id
@@ -166,7 +173,13 @@ async function run(page,s){
     stage='generate-'+role
     const task=await poll(async()=>{
       const job=await api('/tasks/'+taskId)
-      ensure(job.status!=='failed',issue(job.errorMsg||job.error_msg))
+      if(job.status==='failed'){
+        const code=job.errorCode||job.error_code
+        asset.failureType=['submission_unknown','delivery_failed','generation_failed'].includes(code)?code:(job.taskId||job.task_id?'remote-task':'submission')
+        const msg=job.errorMsg||job.error_msg
+        const category=/并发|繁忙|concurr|busy|too many/i.test(msg)?'capacity':/安全|审核|policy|moderat/i.test(msg)?'moderation':issue(msg)
+        ensure(false,asset.failureType+'-'+category)
+      }
       return job.status==='completed'&&job
     },1200000)
     ensure(task.prompt?.includes(s.prompt),'request-style')

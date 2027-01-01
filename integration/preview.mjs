@@ -138,6 +138,27 @@ try {
   assert.equal(await page.locator('article').count(),4)
   await page.locator('figure button').first().click()
   await page.locator('dialog img').evaluate(img=>img.decode())
+  await page.locator('dialog button').click()
+  await page.locator('#q').fill('')
+  for (const sample of samples.filter(s=>s.verified)) {
+    const card=page.locator('article[id="'+sample.value+'"]')
+    await card.locator('summary').click()
+    assert.ok((await card.innerText()).includes(sample.verified.script.slice(0,10)))
+    await card.locator('figure img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())))
+    assert.equal(await card.locator('figure img').count(),4)
+  }
+  const verified=samples.find(s=>s.verified)
+  if(verified){
+    const href=await page.locator('article[id="'+verified.value+'"] a').first().getAttribute('href')
+    await page.goto(new URL(href,page.url()).href)
+    await page.locator('h1.page-title',{hasText:'原文实测'}).waitFor()
+    await page.locator('.page-tabs .tab-btn').nth(1).click()
+    const images=page.locator('.asset-card img, .character-asset-card img')
+    await images.first().waitFor()
+    assert.equal(await images.count(),3)
+    await images.evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())))
+    for(const src of await images.evaluateAll(imgs=>imgs.map(i=>i.src)))assert.ok(src.includes('/acceptance/results/'+verified.value+'/'))
+  }
   assert.deepEqual(calls, [])
   console.log('PASS: Pages preview, isolated data and deep link reload')
 } finally {
