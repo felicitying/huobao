@@ -10,10 +10,15 @@ concurrency:
   cancel-in-progress: false
 jobs:
   recheck:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        part: [0, 1, 2]
     uses: ./.github/workflows/style-group.yml
     with:
       mode: repair
-      part: 0
+      part: ${{ matrix.part }}
     secrets:
       HUOBAO_TEXT: ${{ secrets.HUOBAO_TEXT }}
       HUOBAO_IMAGE: ${{ secrets.HUOBAO_IMAGE }}

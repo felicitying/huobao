@@ -122,7 +122,7 @@ async function run(page,s){
   row.extracted=[]
   active={dir,row}
   stage='rewrite'
-  const message='先读取本集原文，改写为10秒中文独幕短剧并调用 save_script 保存。只要一名可见角色、一个具体地点、一件会触发转折且需要特写的关键道具，明确写出名称。只写一个人物的动作，不能加路人、群众或第二个声音。必须给唯一关键道具独立特写，写出其外形和一个被发现的异常细节，并让这个细节直接改变主人公的下一步行动。不要写其他手持物。保留原文核心动作与因果，外文译成中文。可按题材改编时代和地点，勿另增角色、闪回或分镜。题材：'+s.name+'。视觉基调：'+s.description+'。'
+  const message='先读取本集原文，改写为10秒中文独幕短剧并调用 save_script 保存。只要一名可见角色、一个具体地点、一件会触发转折且需要特写的关键道具，明确写出名称。只写一个人物的动作，不能加路人、群众或第二个声音。必须给唯一关键道具独立特写，写出其外形和一个被发现的异常细节，并让这个细节直接改变主人公的下一步行动。不要写其他手持物。保留原文核心动作与因果，外文译成中文。保留原作人物、时代和地点，不添加画风要求，不写闪回或分镜。'
   if(prev){
     row.previous=[...(prev.previous||[]),{run:prev.run,failure:prev.failure,assets:prev.assets,extracted:prev.extracted}]
     await api(path,{script_content:prev.script},'PUT')
@@ -130,24 +130,38 @@ async function run(page,s){
   row.script=clean((await episode()).script_content)
   await save(dir,row)
   const items=[]
-  for(const role of kinds){
-    stage='extract-'+role
-    const target=role+'s'
-    await api(path+'/extract',{target,full_inventory:true})
-    await poll(async()=>{
-      const status=(await api(path+'/extract-status'))[target]
-      ensure(status?.status!=='error',issue(status?.error))
-      return status?.status==='done'
-    })
-    const results=await api(path+'/'+target)
-    for (const item of results){
-      const name=clean(item.name||item.location)
-      const detail=[item.appearance,item.styling,item.description,item.time,item.lighting,role==='scene'?item.prompt:null].filter(x=>typeof x==='string'&&x.trim()).join(' · ')
-      const extracted={role,name,detail:detail?clean(detail):''}
-      row.extracted.push(extracted)
-      items.push({role,name,extracted,entity:'/'+target+'/'+item.id,lead:item.role==='主角'})
+  if(prev?.inventoryComplete && prev.extracted?.length){
+    row.extracted=prev.extracted
+    for(const extracted of row.extracted){
+      const {role,name,detail=''}=extracted
+      ensure(kinds.includes(role),'inventory-role')
+      const target='/'+role+'s'
+      const fields=role==='scene'?{location:name,prompt:detail}:role==='character'
+        ?{name,appearance:detail}:{name,description:detail}
+      const item=await api(target,{drama_id,episode_id:ep.id,...fields})
+      ensure(Number.isInteger(item.id),'inventory-id')
+      items.push({role,name,extracted,entity:target+'/'+item.id})
     }
-    await save(dir,row)
+  }else{
+    for(const role of kinds){
+      stage='extract-'+role
+      const target=role+'s'
+      await api(path+'/extract',{target,full_inventory:true})
+      await poll(async()=>{
+        const status=(await api(path+'/extract-status'))[target]
+        ensure(status?.status!=='error',issue(status?.error))
+        return status?.status==='done'
+      })
+      const results=await api(path+'/'+target)
+      for (const item of results){
+        const name=clean(item.name||item.location)
+        const detail=[item.appearance,item.styling,item.description,item.time,item.lighting,role==='scene'?item.prompt:null].filter(x=>typeof x==='string'&&x.trim()).join(' · ')
+        const extracted={role,name,detail:detail?clean(detail):''}
+        row.extracted.push(extracted)
+        items.push({role,name,extracted,entity:'/'+target+'/'+item.id,lead:item.role==='主角'})
+      }
+      await save(dir,row)
+    }
   }
   row.inventoryComplete=true
   await save(dir,row)
@@ -164,8 +178,16 @@ async function run(page,s){
     extracted.prompt=prompt
     await save(dir,row)
     stage='submit-'+role
-    const result=await api(entity+'/generate-image',{episode_id:ep.id})
-    const taskId=result.image_generation_id
+    await page.reload()
+    await page.locator('.page-tabs .tab-btn').nth(1).click()
+    const card=page.locator('.asset-card, .character-asset-card').filter({has:page.getByText(name,{exact:true})}).first()
+    const button=card.getByRole('button',{name:/^生成(?:图片)?$/})
+    const response=page.waitForResponse(r=>r.url()===base+'/api/v1'+entity+'/generate-image'&&r.request().method()==='POST')
+    await button.click()
+    const submission=await response
+    const json=await submission.json()
+    ensure(submission.ok,issue(json.message))
+    const taskId=json.data.image_generation_id
     ensure(Number.isInteger(taskId),'task')
     const asset={role,name,prompt,taskId,submitted:new Date().toISOString()}
     row.assets.push(asset)
@@ -227,7 +249,7 @@ try{
     const part=Number(process.env.STYLE_PART||0)
     ensure(Number.isInteger(part)&&part>=0&&part<21,'part')
     const requested=mode==='repair'?(await load('integration/recheck.json')).styles:[]
-    const batch=mode==='repair'?list.filter(s=>requested.includes(s.value)):mode==='pilot'?list.slice(0,1):list.slice(1+part*3,4+part*3)
+    const batch=mode==='repair'?list.filter(s=>requested.includes(s.value)).slice(part*3,part*3+3):mode==='pilot'?list.slice(0,1):list.slice(1+part*3,4+part*3)
     for(const s of batch){
       reason='unexpected'
       console.log('START',s.value)
