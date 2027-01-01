@@ -1,0 +1,61 @@
+{
+  "style": "anime",
+  "run": "53071606317",
+  "source": "蒙哥马利《绿山墙的安妮》",
+  "quote": "the only living creature in sight being a girl who was sitting on a pile of shingles at the extreme end.",
+  "started": "2027-01-01T01:50:06.147Z",
+  "assets": [
+    {
+      "role": "character",
+      "name": "女孩",
+      "prompt": "Japanese TV anime style, clean cel shading with hard-edged shadow shapes, crisp uniform black line art, vivid saturated color palette, expressive large-eyed character design with on-model proportions, detailed hand-painted anime backgrounds, dramatic anime key lighting with screentone highlights, key-visual poster quality, consistent character design across shots, avoid 3D CGI look, avoid painterly soft blending, avoid watercolor texture, avoid photorealism, avoid thick western comic outlines, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，约十二三岁的少女，身形瘦小单薄，肩背微微内收，脸型偏小、下颌线条清瘦，皮肤是常年在外晒出的浅麦色，鼻梁小巧、唇色偏淡，一双眼睛大而清亮、眼尾略下垂，眼神安静而执拗，眉毛细而平直，齐肩黑色直发，发尾略乱，用一根素色细发绳在脑后松松束起，额前有自然垂落的碎发，身穿深灰蓝色旧棉布短袖上衣，袖口略宽、下摆有洗旧的褪色痕迹，下身深色及膝短裤、裤脚磨出毛边，脚穿一双鞋面沾灰的旧帆布鞋，素颜无妆，脸颊与手背有轻微灰尘与擦痕，手指纤细、指节处有细小擦痕，无配饰，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感\n角色设定图。保持人物身份、五官、发型、服饰与材质统一，背景干净。",
+      "taskId": 1,
+      "submitted": "2027-01-01T01:50:35.376Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:51:17.145Z"
+    },
+    {
+      "role": "scene",
+      "name": "屋顶瓦砾堆",
+      "prompt": "Japanese TV anime style, clean cel shading with hard-edged shadow shapes, crisp uniform black line art, vivid saturated color palette, expressive large-eyed character design with on-model proportions, detailed hand-painted anime backgrounds, dramatic anime key lighting with screentone highlights, key-visual poster quality, consistent character design across shots, avoid 3D CGI look, avoid painterly soft blending, avoid watercolor texture, avoid photorealism, avoid thick western comic outlines, 固定机位广角镜头，清晰的建立镜头，城市老式居民楼平屋顶尽头，写实年代质感，晴空正午，前景（画面下缘开裂的水泥屋面与几块翘起的碎瓦片，边缘散落细小碎屑）、中景（屋顶尽头一片碎瓦与残破瓦片堆，瓦砾间夹杂灰尘与细碎渣土，是画面唯一视觉焦点）、后景（沿屋顶边缘延伸的矮墙与女儿墙，墙外是低矮的城市天际线轮廓）三层分层构图，出入口（画面左侧一段通往屋顶的楼梯间水泥小门，门框斑驳、门扇半掩），地面（水泥屋面开裂起砂，裂缝纵横，积着薄薄一层灰尘与瓦屑），墙面（女儿墙为灰白水泥抹面，表层剥落、露出土黄色底灰），碎瓦堆紧贴屋顶尽头矮墙堆放，楼梯间小门位于瓦砾堆左后方，矮墙沿画面右侧与后侧连续延伸，空间结构连续、自洽，正午阳光直射无云，蓝白硬边天空，光线强烈、阴影短而清晰，高光偏白，整体明亮通透带轻微过曝的夏日感，色调偏冷灰与土黄，空旷安静，画面中没有任何人物，空场景，电影质感\n无人物空镜。去除人影、剪影与倒影，前中后景清晰，保留环境的光色层次。",
+      "taskId": 2,
+      "submitted": "2027-01-01T01:51:17.163Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:52:08.736Z"
+    },
+    {
+      "role": "prop",
+      "name": "铜制怀表",
+      "prompt": "Japanese TV anime style, clean cel shading with hard-edged shadow shapes, crisp uniform black line art, vivid saturated color palette, expressive large-eyed character design with on-model proportions, detailed hand-painted anime backgrounds, dramatic anime key lighting with screentone highlights, key-visual poster quality, consistent character design across shots, avoid 3D CGI look, avoid painterly soft blending, avoid watercolor texture, avoid photorealism, avoid thick western comic outlines, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一枚老式铜制怀表，圆形表壳约掌心大小，黄铜表面氧化发暗，边缘与表盖接缝处有细密划痕和磨损的包浆，局部泛出暗绿锈迹，表盖可弹开，盖面有浅浅的磨损纹路，表盘为米白色，罗马数字刻度，细长黑色指针，玻璃表蒙有细微划痕与一道斜向的浅裂纹，表顶带一个小巧的铜质表冠与圆环，环上系着一段褪色发灰的旧表链，链节略有变形，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节\n单件道具，完整轮廓，素色背景，接触阴影，不出现手和人物。",
+      "taskId": 3,
+      "submitted": "2027-01-01T01:52:08.745Z",
+      "width": 2880,
+      "height": 2880,
+      "completed": "2027-01-01T01:52:48.122Z"
+    }
+  ],
+  "complete": true,
+  "extracted": [
+    {
+      "role": "character",
+      "name": "女孩",
+      "detail": "约十二三岁的少女，身形瘦小单薄，肩背微微内收，坐在瓦砾边缘时显得格外孤零。脸型偏小，下颌线条清瘦，皮肤是常年在外晒出的浅麦色，鼻梁小巧，唇色偏淡。一双眼睛大而清亮，眼尾略下垂，眼神安静而执拗，看东西时习惯先屏住呼吸、专注凝视，透出与年龄不符的沉静与隐忍。眉毛细而平直，额前碎发被风吹得微乱。手指纤细，指节处有细小的擦痕与灰尘，动作轻缓小心，像怕惊扰什么。整体气质安静、倔强、带着一点早熟的孤独感，情绪不外露，只在抬眼远望时流露出克制的期盼。 · 独自出现在屋顶瓦砾堆边缘的女孩，在碎瓦中翻出一枚仍在走动的铜制怀表，似乎与这枚怀表有着不为人知的牵系。",
+      "prompt": "Japanese TV anime style, clean cel shading with hard-edged shadow shapes, crisp uniform black line art, vivid saturated color palette, expressive large-eyed character design with on-model proportions, detailed hand-painted anime backgrounds, dramatic anime key lighting with screentone highlights, key-visual poster quality, consistent character design across shots, avoid 3D CGI look, avoid painterly soft blending, avoid watercolor texture, avoid photorealism, avoid thick western comic outlines, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，约十二三岁的少女，身形瘦小单薄，肩背微微内收，脸型偏小、下颌线条清瘦，皮肤是常年在外晒出的浅麦色，鼻梁小巧、唇色偏淡，一双眼睛大而清亮、眼尾略下垂，眼神安静而执拗，眉毛细而平直，齐肩黑色直发，发尾略乱，用一根素色细发绳在脑后松松束起，额前有自然垂落的碎发，身穿深灰蓝色旧棉布短袖上衣，袖口略宽、下摆有洗旧的褪色痕迹，下身深色及膝短裤、裤脚磨出毛边，脚穿一双鞋面沾灰的旧帆布鞋，素颜无妆，脸颊与手背有轻微灰尘与擦痕，手指纤细、指节处有细小擦痕，无配饰，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感"
+    },
+    {
+      "role": "scene",
+      "name": "屋顶瓦砾堆",
+      "detail": "晴空正午",
+      "prompt": "Japanese TV anime style, clean cel shading with hard-edged shadow shapes, crisp uniform black line art, vivid saturated color palette, expressive large-eyed character design with on-model proportions, detailed hand-painted anime backgrounds, dramatic anime key lighting with screentone highlights, key-visual poster quality, consistent character design across shots, avoid 3D CGI look, avoid painterly soft blending, avoid watercolor texture, avoid photorealism, avoid thick western comic outlines, 固定机位广角镜头，清晰的建立镜头，城市老式居民楼平屋顶尽头，写实年代质感，晴空正午，前景（画面下缘开裂的水泥屋面与几块翘起的碎瓦片，边缘散落细小碎屑）、中景（屋顶尽头一片碎瓦与残破瓦片堆，瓦砾间夹杂灰尘与细碎渣土，是画面唯一视觉焦点）、后景（沿屋顶边缘延伸的矮墙与女儿墙，墙外是低矮的城市天际线轮廓）三层分层构图，出入口（画面左侧一段通往屋顶的楼梯间水泥小门，门框斑驳、门扇半掩），地面（水泥屋面开裂起砂，裂缝纵横，积着薄薄一层灰尘与瓦屑），墙面（女儿墙为灰白水泥抹面，表层剥落、露出土黄色底灰），碎瓦堆紧贴屋顶尽头矮墙堆放，楼梯间小门位于瓦砾堆左后方，矮墙沿画面右侧与后侧连续延伸，空间结构连续、自洽，正午阳光直射无云，蓝白硬边天空，光线强烈、阴影短而清晰，高光偏白，整体明亮通透带轻微过曝的夏日感，色调偏冷灰与土黄，空旷安静，画面中没有任何人物，空场景，电影质感"
+    },
+    {
+      "role": "prop",
+      "name": "铜制怀表",
+      "detail": "一枚老式铜制怀表，圆形表壳约掌心大小，黄铜表面氧化发暗，边缘与表盖接缝处有细密划痕和磨损的包浆，局部泛出暗绿锈迹。表盖可弹开，盖面有浅浅的磨损纹路；表盘为米白色，罗马数字刻度，细长黑色指针，玻璃表蒙有细微划痕与一道斜向的浅裂纹。表顶带一个小巧的铜质表冠与圆环，环上系着一段褪色发灰的旧表链，链节略有变形。",
+      "prompt": "Japanese TV anime style, clean cel shading with hard-edged shadow shapes, crisp uniform black line art, vivid saturated color palette, expressive large-eyed character design with on-model proportions, detailed hand-painted anime backgrounds, dramatic anime key lighting with screentone highlights, key-visual poster quality, consistent character design across shots, avoid 3D CGI look, avoid painterly soft blending, avoid watercolor texture, avoid photorealism, avoid thick western comic outlines, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一枚老式铜制怀表，圆形表壳约掌心大小，黄铜表面氧化发暗，边缘与表盖接缝处有细密划痕和磨损的包浆，局部泛出暗绿锈迹，表盖可弹开，盖面有浅浅的磨损纹路，表盘为米白色，罗马数字刻度，细长黑色指针，玻璃表蒙有细微划痕与一道斜向的浅裂纹，表顶带一个小巧的铜质表冠与圆环，环上系着一段褪色发灰的旧表链，链节略有变形，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节"
+    }
+  ],
+  "script": "## S01 | 外景 · 屋顶瓦砾堆 | 晴空正午\n\n蓝白硬边的晴空下，屋顶尽头堆着一片碎瓦。一个女孩独自坐在瓦砾堆最边缘，是这片屋顶上唯一的身影。她低头，指尖拨开碎瓦，露出一枚铜制怀表。\n\n女孩：（屏息）……还在走。\n\n她捧起怀表，表盖弹开，指针在阳光下轻轻颤动。她抬眼望向远处，握紧了表。"
+}

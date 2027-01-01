@@ -1,0 +1,61 @@
+{
+  "style": "watercolor",
+  "run": "53071606317",
+  "source": "刘易斯·卡罗尔《爱丽丝漫游奇境》",
+  "quote": "there was nothing on it except a tiny golden key",
+  "started": "2027-01-01T01:56:46.210Z",
+  "assets": [
+    {
+      "role": "character",
+      "name": "女孩",
+      "prompt": "delicate watercolor storybook illustration, soft translucent color washes, visible cold-press paper texture, fluid hand-painted brushstrokes with gentle pigment bleeds, light airy atmosphere, harmonious pastel palette, whimsical children book charm, loose expressive edges, consistent character design across shots, avoid bold black outlines, avoid digital airbrush look, avoid harsh contrast, avoid 3D rendering, avoid photorealism, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，约十五六岁的少女，身形纤细单薄，肩线窄而柔和，鹅蛋脸，皮肤白皙透亮，脸颊带一点自然的淡粉，眉形细而平直，眼睛大而清亮，瞳色偏浅褐，睫毛纤长，鼻梁小巧，唇形薄而柔软，神情专注安静、眼神清亮带探究，深棕色长发松松编成一条低垂的麻花辫，辫尾用浅粉色细布条系住，额前有几缕自然垂落的碎发，身穿米白色棉质长袖衬衫，领口系一枚小小的浅粉色蝴蝶结，外搭浅灰蓝色针织背心，下身是深棕色及膝百褶裙，配白色短袜与棕色小皮鞋，妆面清淡自然几乎素颜，唇色淡粉，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感\n角色设定图。保持人物身份、五官、发型、服饰与材质统一，背景干净。",
+      "taskId": 7,
+      "submitted": "2027-01-01T01:57:13.383Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:57:55.245Z"
+    },
+    {
+      "role": "scene",
+      "name": "阁楼小桌",
+      "prompt": "delicate watercolor storybook illustration, soft translucent color washes, visible cold-press paper texture, fluid hand-painted brushstrokes with gentle pigment bleeds, light airy atmosphere, harmonious pastel palette, whimsical children book charm, loose expressive edges, consistent character design across shots, avoid bold black outlines, avoid digital airbrush look, avoid harsh contrast, avoid 3D rendering, avoid photorealism, 固定机位广角镜头，清晰的建立镜头，老式木结构阁楼的一角，年代久远的木梁与旧木地板，清晨时分，前景（画面左下角一只半开的旧木箱边缘与堆叠的纸箱，框住画面一角）、中景（斜屋顶下的小窗与窗下的旧木小桌，桌面有细微划痕与木纹，桌上摊着一张泛黄的纸）、后景（斜屋顶的木梁与阁楼深处的杂物堆叠，向暗处延伸）三层分层构图，出入口（画面右侧一段低矮的木梯口通向楼下，梯口边缘有磨损的木扶手），地面（旧木地板，木纹清晰，有年代感的磨损与浅色划痕），墙面（斜屋顶的木板与裸露木梁，颜色泛旧、带水渍与磨损痕迹），小窗位于画面中景偏左，窗上挂着花瓣粉色的薄纱窗帘被晨风轻轻吹起，旧木小桌紧贴窗下摆放，旧木箱与纸箱沿右侧墙面堆叠，空间结构连续、自洽，清晨柔和的晨光从小窗斜射进来，光线通透偏暖，桌面与纸面被照亮并投下细长柔和的影子，明暗对比轻柔，空气安静、朦胧而带一丝期待，画面中没有任何人物，空场景，电影质感\n无人物空镜。去除人影、剪影与倒影，前中后景清晰，保留环境的光色层次。",
+      "taskId": 8,
+      "submitted": "2027-01-01T01:57:55.253Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:58:52.895Z"
+    },
+    {
+      "role": "prop",
+      "name": "金色小钥匙",
+      "prompt": "delicate watercolor storybook illustration, soft translucent color washes, visible cold-press paper texture, fluid hand-painted brushstrokes with gentle pigment bleeds, light airy atmosphere, harmonious pastel palette, whimsical children book charm, loose expressive edges, consistent character design across shots, avoid bold black outlines, avoid digital airbrush look, avoid harsh contrast, avoid 3D rendering, avoid photorealism, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一枚小巧的金色金属钥匙，约两指节长，匙柄圆润并带有细密纹饰，匙齿边缘有轻微磨损，齿缝间沾着一点花瓣粉色的细屑，表面泛着柔和的旧金色光泽，金属质感细腻，旧金色略有氧化痕迹，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节\n单件道具，完整轮廓，素色背景，接触阴影，不出现手和人物。",
+      "taskId": 9,
+      "submitted": "2027-01-01T01:58:52.913Z",
+      "width": 2880,
+      "height": 2880,
+      "completed": "2027-01-01T01:59:26.156Z"
+    }
+  ],
+  "complete": true,
+  "extracted": [
+    {
+      "role": "character",
+      "name": "女孩",
+      "detail": "约十五六岁的少女，身形纤细单薄，肩线窄而柔和。鹅蛋脸，皮肤白皙透亮，脸颊带一点自然的淡粉。眉形细而平直，眼睛大而清亮，瞳色偏浅褐，睫毛纤长；鼻梁小巧，唇形薄而柔软。神情专注而好奇，眉头常微微蹙起，眼神里带着探究与一丝执拗的认真；发现线索时眼睛会骤然亮起，嘴角不自觉上扬，透出孩子气的惊喜。整体气质安静、敏感、富有想象力，动作轻缓小心，像怕惊扰了什么。 · 本集唯一出场角色。独自在阁楼小桌前发现一张泛黄空白纸，掀开纸角后找到一枚沾着花瓣粉的金色小钥匙。",
+      "prompt": "delicate watercolor storybook illustration, soft translucent color washes, visible cold-press paper texture, fluid hand-painted brushstrokes with gentle pigment bleeds, light airy atmosphere, harmonious pastel palette, whimsical children book charm, loose expressive edges, consistent character design across shots, avoid bold black outlines, avoid digital airbrush look, avoid harsh contrast, avoid 3D rendering, avoid photorealism, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，约十五六岁的少女，身形纤细单薄，肩线窄而柔和，鹅蛋脸，皮肤白皙透亮，脸颊带一点自然的淡粉，眉形细而平直，眼睛大而清亮，瞳色偏浅褐，睫毛纤长，鼻梁小巧，唇形薄而柔软，神情专注安静、眼神清亮带探究，深棕色长发松松编成一条低垂的麻花辫，辫尾用浅粉色细布条系住，额前有几缕自然垂落的碎发，身穿米白色棉质长袖衬衫，领口系一枚小小的浅粉色蝴蝶结，外搭浅灰蓝色针织背心，下身是深棕色及膝百褶裙，配白色短袜与棕色小皮鞋，妆面清淡自然几乎素颜，唇色淡粉，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感"
+    },
+    {
+      "role": "scene",
+      "name": "阁楼小桌",
+      "detail": "清晨",
+      "prompt": "delicate watercolor storybook illustration, soft translucent color washes, visible cold-press paper texture, fluid hand-painted brushstrokes with gentle pigment bleeds, light airy atmosphere, harmonious pastel palette, whimsical children book charm, loose expressive edges, consistent character design across shots, avoid bold black outlines, avoid digital airbrush look, avoid harsh contrast, avoid 3D rendering, avoid photorealism, 固定机位广角镜头，清晰的建立镜头，老式木结构阁楼的一角，年代久远的木梁与旧木地板，清晨时分，前景（画面左下角一只半开的旧木箱边缘与堆叠的纸箱，框住画面一角）、中景（斜屋顶下的小窗与窗下的旧木小桌，桌面有细微划痕与木纹，桌上摊着一张泛黄的纸）、后景（斜屋顶的木梁与阁楼深处的杂物堆叠，向暗处延伸）三层分层构图，出入口（画面右侧一段低矮的木梯口通向楼下，梯口边缘有磨损的木扶手），地面（旧木地板，木纹清晰，有年代感的磨损与浅色划痕），墙面（斜屋顶的木板与裸露木梁，颜色泛旧、带水渍与磨损痕迹），小窗位于画面中景偏左，窗上挂着花瓣粉色的薄纱窗帘被晨风轻轻吹起，旧木小桌紧贴窗下摆放，旧木箱与纸箱沿右侧墙面堆叠，空间结构连续、自洽，清晨柔和的晨光从小窗斜射进来，光线通透偏暖，桌面与纸面被照亮并投下细长柔和的影子，明暗对比轻柔，空气安静、朦胧而带一丝期待，画面中没有任何人物，空场景，电影质感"
+    },
+    {
+      "role": "prop",
+      "name": "金色小钥匙",
+      "detail": "一枚小巧的金色金属钥匙，约两指节长，匙柄圆润带细密纹饰，匙齿边缘有轻微磨损，齿缝间沾着一点花瓣粉色的细屑，表面泛着柔和的旧金色光泽。",
+      "prompt": "delicate watercolor storybook illustration, soft translucent color washes, visible cold-press paper texture, fluid hand-painted brushstrokes with gentle pigment bleeds, light airy atmosphere, harmonious pastel palette, whimsical children book charm, loose expressive edges, consistent character design across shots, avoid bold black outlines, avoid digital airbrush look, avoid harsh contrast, avoid 3D rendering, avoid photorealism, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一枚小巧的金色金属钥匙，约两指节长，匙柄圆润并带有细密纹饰，匙齿边缘有轻微磨损，齿缝间沾着一点花瓣粉色的细屑，表面泛着柔和的旧金色光泽，金属质感细腻，旧金色略有氧化痕迹，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节"
+    }
+  ],
+  "script": "## S01 | 内景 · 阁楼小桌 | 清晨\n\n透明水彩的晨光漫过纸纤维留白，花瓣粉的窗纱轻轻晃动。阁楼小桌上摊着一张泛黄的纸，纸面空无一物。\n\n女孩俯身凑近，指尖在纸面上来回摩挲，眉头微蹙。\n\n女孩：（低声自语）什么都没有……\n\n她的指尖忽然碰到纸角一处微微凸起的硬物。她屏住呼吸，小心地掀开纸角。\n\n一枚小小的金色钥匙躺在纸下，钥匙齿上沾着一点花瓣粉。\n\n女孩：（眼睛一亮）一把钥匙。\n\n她捏起钥匙，举到晨光里。钥匙在纸上投下一道细长的影子，纸面依旧空白。"
+}
