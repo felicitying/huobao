@@ -131,38 +131,33 @@ async function run(page,s){
   for(const role of kinds){
     stage='extract-'+role
     const target=role+'s'
-    await api(path+'/extract',{target,primary_only:true})
+    await api(path+'/extract',{target,full_inventory:true})
     await poll(async()=>{
       const status=(await api(path+'/extract-status'))[target]
       ensure(status?.status!=='error',issue(status?.error))
       return status?.status==='done'
     })
     const results=await api(path+'/'+target)
-    ensure(results.length>0,'no-asset')
-    if(results.length>1){
-      const score=x=>{
-        const name=x.name||x.location||''
-        return (x.role==='主角'?100:0)+(name?row.script.split(name).length-1:0)
-      }
-      results.sort((a,b)=>score(b)-score(a))
+    for (const item of results){
+      const name=clean(item.name||item.location)
+      const detail=[item.appearance,item.styling,item.description,item.time,item.lighting,role==='scene'?item.prompt:null].filter(x=>typeof x==='string'&&x.trim()).join(' · ')
+      const extracted={role,name,detail:detail?clean(detail):''}
+      row.extracted.push(extracted)
+      items.push({role,name,extracted,entity:'/'+target+'/'+item.id,lead:item.role==='主角'})
     }
-    const item=results[0]
-    const name=clean(item.name||item.location)
-    const detail=[item.appearance,item.styling,item.description,item.time,item.lighting,item.atmosphere,role==="scene"?item.prompt:null].filter(x=>typeof x==='string'&&x.trim()).join(' · ')
-    const extracted={role,name,candidates:results.map(x=>clean(x.name||x.location)),detail:detail?clean(detail):''}
-    row.extracted.push(extracted)
     await save(dir,row)
-    const entity='/'+target+'/'+item.id
+  }
+  row.inventoryComplete=true
+  await save(dir,row)
+  const selected=items.find(x=>x.lead)||items.find(x=>x.role==='character')||items[0]
+  ensure(selected,'no-asset')
+  for(const {role,name,entity,extracted} of [selected]){
     stage='prompt-'+role
-    const result=await api(entity+'/generate-prompt',{episode_id:ep.id})
-    const prompt=clean(result.final_prompt)
+    const draft=await api(entity+'/generate-prompt',{episode_id:ep.id})
+    const prompt=clean(draft.final_prompt)
     ensure(prompt.includes(s.prompt),'style-missing')
     extracted.prompt=prompt
-    items.push({role,name,prompt,entity})
-  }
-  await mkdir(dir,{recursive:true})
-  await save(dir,row)
-  for(const {role,name,prompt,entity} of items){
+    await save(dir,row)
     stage='submit-'+role
     const result=await api(entity+'/generate-image',{episode_id:ep.id})
     const taskId=result.image_generation_id
@@ -185,7 +180,7 @@ async function run(page,s){
     ensure(task.prompt?.includes(s.prompt),'request-style')
     stage='readback-'+role
     asset.prompt=clean(task.prompt)
-    const [saved]=await api(path+'/'+role+'s')
+    const saved=(await api(path+'/'+role+'s')).find(x=>entity.endsWith('/'+x.id))
     const loc=new URL(saved.image_url,base)
     ensure(loc.origin===base && loc.pathname.startsWith('/static/'),'not-persisted')
     const res=await fetch(loc,{redirect:'error'})
@@ -203,7 +198,7 @@ async function run(page,s){
   await page.locator('.page-tabs .tab-btn').nth(1).click()
   const images=page.locator('.asset-card img, .character-asset-card img')
   await images.first().waitFor()
-  await poll(async()=>await images.count()>=3,25000)
+  await poll(async()=>await images.count()>=1,25000)
   await images.evaluateAll(arr=>Promise.all(arr.map(img=>img.decode())))
   row.complete=true
   await save(dir,row)

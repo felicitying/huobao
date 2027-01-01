@@ -32,7 +32,7 @@ const EXTRACT_MESSAGES: Record<ExtractTarget, string> = {
 }
 
 /** 启动异步提取任务（立即返回）；同集同类型已在运行时返回 false；可指定文本模型覆盖 */
-export function startExtraction(episodeId: number, dramaId: number, target: ExtractTarget, opts: { model?: string; configId?: number; primaryOnly?: boolean } = {}): boolean {
+export function startExtraction(episodeId: number, dramaId: number, target: ExtractTarget, opts: { model?: string; configId?: number; fullInventory?: boolean } = {}): boolean {
   const key = keyOf(episodeId, target)
   if (tasks.get(key)?.status === 'running') return false
 
@@ -49,8 +49,12 @@ export function startExtraction(episodeId: number, dramaId: number, target: Extr
       modelOverride: opts.model || undefined,
       textConfigId: opts.configId || undefined,
     })
-    const direction = opts.primaryOnly
-      ? '本次为单幕试拍。只选择本类中最重要的一项，优先主角、动作发生的主空间或引起转折的特写物品。以剧本为准，不增造。若有多个候选，按剧情重要性筛选后只保存第一项。' + EXTRACT_MESSAGES[target].replace('所有', '主要')
+    const direction = opts.fullInventory
+      ? '本次是完整资产盘点，不限制数量。先调用 read_script_for_extraction 阅读标准剧本，从头到尾核对出场、动作与转场。按叙事重要性排序，去重后全部保存，不为凑数虚构。先读取本类已有记录。仅处理以下类别：' + ({
+          characters: '所有可见或有台词的角色，含背景群体和参与动作的动物。不要把仅被提到而没有出场的人物当作在场。用 save_dedup_characters 保存外貌及妆造。',
+          scenes: '所有实际出现的场所与时段，写清环境、光照与固定陈设。用 save_dedup_scenes 保存。',
+          props: '所有需要跨镜保持一致的物件，逐项检查触碰、携带、操作、特写、线索及状态变化。明确参与动作的日用品也要记录，不要仅因普通或不引发转折而遗漏。描述物件外观。用 save_dedup_props 保存。',
+        })[target]
       : EXTRACT_MESSAGES[target]
     const result = await agent.generate([{ role: 'user', content: direction }], {
       maxSteps: 20,
