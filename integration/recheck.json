@@ -1,5 +1,10 @@
 {
-  "revision": 5,
-  "styles": ["3d", "anime", "film-51"],
-  "turnarounds": {"3d":"武松","anime":"女孩","film-51":"黛玉"}
+  "revision": 4,
+  "styles": ["film-34", "film-35", "film-39", "film-40"],
+  "supplements": {
+    "film-34": {"role":"prop","name":"玻璃小瓶"},
+    "film-35": {"role":"prop","name":"月白色剪纸"},
+    "film-39": {"role":"prop","name":"铂金表链"},
+    "film-40": {"role":"prop","name":"三棱镜"}
+  }
 }

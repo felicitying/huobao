@@ -95,17 +95,13 @@ jobs:
           for file in incoming/*/*; do
             test -f "$file" && test ! -L "$file" || exit 1
             name=$(basename "$file")
-            case "$name" in
-              character.webp|scene.webp|prop.webp|result.json) destination="$root" ;;
-              four-view.webp|four-view.json) destination=frontend/app/public/acceptance/turnarounds ;;
-              *) exit 1 ;;
-            esac
+            case "$name" in character.webp|scene.webp|prop.webp|result.json) ;; *) exit 1 ;; esac
             style=$(basename "$(dirname "$file")")
             [[ "$style" =~ ^(3d|anime|ghibli|watercolor|comic|guofeng|webtoon|noir|film-[0-9]{2})$ ]] || exit 1
-            mkdir -p "$destination/$style"
-            cp "$file" "$destination/$style/$name"
+            mkdir -p "$root/$style"
+            cp "$file" "$root/$style/$name"
           done
-          git add -- "$root" frontend/app/public/acceptance/turnarounds
+          git add -- "$root"
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

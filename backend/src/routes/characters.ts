@@ -92,7 +92,11 @@ function characterImagePrompt(char: typeof schema.characters.$inferSelect, style
     char.name,
     char.appearance || char.description || '人物立绘',
     char.styling || '',
-    '同一角色、同一套妆造，保留剧本指定的外貌与鞋履',
+    '16:9 横版角色定妆照',
+    '半身角色海报构图',
+    '正面',
+    '高质量',
+    '白色背景',
   ].filter(Boolean).join(', ')
 }
 
@@ -106,7 +110,11 @@ function characterStylingImagePrompt(
     `${char.name}（${stylingCard.name}）`,
     char.appearance || char.description || '人物立绘',
     stylingCard.styling || '',
-    '同一角色、同一套妆造，保留剧本指定的外貌与鞋履',
+    '16:9 横版角色定妆照',
+    '半身角色海报构图',
+    '正面',
+    '高质量',
+    '白色背景',
   ].filter(Boolean).join(', ')
 }
 
@@ -159,7 +167,7 @@ app.post('/:id/generate-image', async (c) => {
   }
 })
 
-// POST /characters/:id/generate-prompt — 独立生成/重新生成四视图最终提示词（不生图）
+// POST /characters/:id/generate-prompt — 独立生成/重新生成三视图最终提示词（不生图）
 app.post('/:id/generate-prompt', async (c) => {
   const id = Number(c.req.param('id'))
   const body = await c.req.json()
@@ -321,7 +329,7 @@ app.delete('/:id/stylings/:stylingId', async (c) => {
   return success(c)
 })
 
-// POST /characters/:id/stylings/:stylingId/generate-prompt — 生成造型卡四视图最终提示词
+// POST /characters/:id/stylings/:stylingId/generate-prompt — 生成造型卡三视图最终提示词
 app.post('/:id/stylings/:stylingId/generate-prompt', async (c) => {
   const charId = Number(c.req.param('id'))
   const stylingId = Number(c.req.param('stylingId'))
@@ -350,7 +358,7 @@ app.post('/:id/stylings/:stylingId/generate-prompt', async (c) => {
   return success(c, { final_prompt: finalPrompt })
 })
 
-// POST /characters/:id/stylings/:stylingId/generate-image — 生成造型卡四视图（若有主形象图自动垫图锁脸）
+// POST /characters/:id/stylings/:stylingId/generate-image — 生成造型卡三视图（若有主形象图自动垫图锁脸）
 app.post('/:id/stylings/:stylingId/generate-image', async (c) => {
   const charId = Number(c.req.param('id'))
   const stylingId = Number(c.req.param('stylingId'))

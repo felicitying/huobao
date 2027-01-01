@@ -2,7 +2,6 @@
  * 风格预设服务 — 将项目绑定的视觉风格解析为提示词片段
  * dramas.style 存 style_presets.value；查不到时返回空串（调用方走兜底）
  */
-import { withCharacterSheetLayout } from './character-sheet.js'
 import { composeAssetPrompt } from './asset-direction.js'
 import { eq } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
@@ -22,7 +21,7 @@ export async function assetStyle(dramaId: number, prompt: string, role: 'charact
   const [row] = await db.select({ value: schema.stylePresets.value, prefix: schema.stylePresets.prompt })
     .from(schema.dramas).innerJoin(schema.stylePresets, eq(schema.stylePresets.value, schema.dramas.style))
     .where(eq(schema.dramas.id, dramaId))
-  if (!row?.prefix) return { prompt: role==='character'?withCharacterSheetLayout(prompt):prompt, value: undefined }
+  if (!row?.prefix) return { prompt, value: undefined }
   const prefix = row.prefix.trim()
   const known = await db.select({ prefix: schema.stylePresets.prompt }).from(schema.stylePresets)
   return { value: row.value, prompt: composeAssetPrompt(row.value,prefix,prompt,role,known.map(p=>p.prefix)) }

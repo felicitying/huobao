@@ -100,91 +100,6 @@ async function create(page,s){
   await page.locator('h1.page-title').waitFor()
   return d.id
 }
-async function generateInGallery(page,s,path,{role,name,entity,prompt},dir,row,filename,record=save){
-  stage='submit-'+role
-  await page.reload()
-  await page.locator('.page-tabs .tab-btn').nth(1).click()
-  const id=entity.split('/').at(-1)
-  const card=page.locator('[data-asset-key="'+role+':'+id+'"]')
-  const button=card.getByRole('button',{name:/^生成(?:图片)?$/})
-  const response=page.waitForResponse(r=>r.url()===base+'/api/v1'+entity+'/generate-image'&&r.request().method()==='POST')
-  await button.click()
-  const submission=await response
-  const json=await submission.json()
-  ensure(submission.ok,issue(json.message))
-  const taskId=json.data.image_generation_id
-  ensure(Number.isInteger(taskId),'task')
-  const asset={role,name,prompt,taskId,submitted:new Date().toISOString()}
-  row.assets.push(asset)
-  await record(dir,row)
-  stage='generate-'+role
-  const task=await poll(async()=>{
-    const job=await api('/tasks/'+taskId)
-    if(job.status==='failed'){
-      const code=job.errorCode||job.error_code
-      asset.failureType=['submission_unknown','delivery_failed','generation_failed'].includes(code)?code:(job.taskId||job.task_id?'remote-task':'submission')
-      const msg=job.errorMsg||job.error_msg
-      const category=/并发|繁忙|concurr|busy|too many/i.test(msg)?'capacity':/安全|审核|policy|moderat/i.test(msg)?'moderation':issue(msg)
-      ensure(false,asset.failureType+'-'+category)
-    }
-    return job.status==='completed'&&job
-  },1200000)
-  ensure(task.prompt?.includes(s.prompt),'request-style')
-  stage='readback-'+role
-  asset.prompt=clean(task.prompt)
-  const saved=(await api(path+'/'+role+'s')).find(x=>entity.endsWith('/'+x.id))
-  const loc=new URL(saved.image_url,base)
-  ensure(loc.origin===base && loc.pathname.startsWith('/static/'),'not-persisted')
-  const res=await fetch(loc,{redirect:'error'})
-  ensure(res.ok,'unreadable')
-  const img=sharp(Buffer.from(await res.arrayBuffer()),{limitInputPixels:50000000})
-  const {width,height}=await img.metadata()
-  ensure(width>=256&&height>=256,'small')
-  await img.webp({quality:92}).toFile(join(dir,filename))
-  Object.assign(asset,{width,height,completed:new Date().toISOString()})
-  await record(dir,row)
-  console.log(row.style,role,width,height)
-}
-const saveTurnaround=async(dir,row)=>{
-  await writeFile(join(dir,'four-view.json.tmp'),JSON.stringify(row,null,2)+'\n')
-  await rename(join(dir,'four-view.json.tmp'),join(dir,'four-view.json'))
-}
-async function runTurnaround(page,s){
-  active=null
-  const dir=join(out,s.value)
-  const previous=await load(join(history,s.value,'result.json'))
-  const priorFile=join(history,'..','turnarounds',s.value,'four-view.json')
-  if(await found(priorFile))return
-  const source=sources[cases[s.value]]
-  const target=recheck.turnarounds[s.value]
-  const identity=previous.extracted?.find(x=>x.role==='character'&&x.name===target)
-  const old=previous.assets.find(x=>x.role==='character'&&x.name===target)
-  ensure(identity?.detail||old?.prompt,'missing-character')
-  const drama_id=await create(page,s)
-  stage='source'
-  const ep=await api('/episodes',{drama_id,title:'角色四视图验收',segment_duration_sec:10})
-  await api('/episodes/'+ep.id,{content:source.quote,script_content:previous.script},'PUT')
-  const char=await api('/characters',{drama_id,episode_id:ep.id,name:target,appearance:identity?.detail||''})
-  const entity='/characters/'+char.id
-  stage='four-view-prompt'
-  const prompt=identity?.detail?clean((await api(entity+'/generate-prompt',{episode_id:ep.id})).final_prompt):clean(old.prompt)
-  if(identity?.detail)ensure(prompt.includes('【角色四视图】'),'layout-not-saved')
-  else await api(entity,{final_prompt:prompt},'PUT')
-  await mkdir(dir,{recursive:true})
-  const row={style:s.value,run:process.env.GITHUB_RUN_ID,source:source.title,name:target,quote:source.quote,script:previous.script,assets:[],complete:false}
-  active={dir,row,turnaround:true}
-  await generateInGallery(page,s,'/episodes/'+ep.id,{role:'character',name:target,entity,prompt},dir,row,'four-view.webp',saveTurnaround)
-  stage='four-view-result'
-  const a=row.assets[0]
-  ensure(a.prompt.includes('【角色四视图】')&&a.prompt.includes('双眼自然睁开'),'layout-not-submitted')
-  ensure(a.width*9===a.height*16,'aspect-ratio')
-  const gallery=page.locator('[data-asset-key="character:'+char.id+'"] img').first()
-  await gallery.waitFor()
-  await gallery.evaluate(img=>img.decode())
-  row.complete=true
-  await saveTurnaround(dir,row)
-  console.log('SAVED',s.value)
-}
 let active
 async function run(page,s){
   active=null
@@ -275,7 +190,49 @@ async function run(page,s){
     ensure(prompt.includes(s.prompt),'style-missing')
     extracted.prompt=prompt
     await save(dir,row)
-    await generateInGallery(page,s,path,{role,name,entity,prompt},dir,row,role+'.webp')
+    stage='submit-'+role
+    await page.reload()
+    await page.locator('.page-tabs .tab-btn').nth(1).click()
+    const id=entity.split('/').at(-1)
+    const card=page.locator('[data-asset-key="'+role+':'+id+'"]')
+    const button=card.getByRole('button',{name:/^生成(?:图片)?$/})
+    const response=page.waitForResponse(r=>r.url()===base+'/api/v1'+entity+'/generate-image'&&r.request().method()==='POST')
+    await button.click()
+    const submission=await response
+    const json=await submission.json()
+    ensure(submission.ok,issue(json.message))
+    const taskId=json.data.image_generation_id
+    ensure(Number.isInteger(taskId),'task')
+    const asset={role,name,prompt,taskId,submitted:new Date().toISOString()}
+    row.assets.push(asset)
+    await save(dir,row)
+    stage='generate-'+role
+    const task=await poll(async()=>{
+      const job=await api('/tasks/'+taskId)
+      if(job.status==='failed'){
+        const code=job.errorCode||job.error_code
+        asset.failureType=['submission_unknown','delivery_failed','generation_failed'].includes(code)?code:(job.taskId||job.task_id?'remote-task':'submission')
+        const msg=job.errorMsg||job.error_msg
+        const category=/并发|繁忙|concurr|busy|too many/i.test(msg)?'capacity':/安全|审核|policy|moderat/i.test(msg)?'moderation':issue(msg)
+        ensure(false,asset.failureType+'-'+category)
+      }
+      return job.status==='completed'&&job
+    },1200000)
+    ensure(task.prompt?.includes(s.prompt),'request-style')
+    stage='readback-'+role
+    asset.prompt=clean(task.prompt)
+    const saved=(await api(path+'/'+role+'s')).find(x=>entity.endsWith('/'+x.id))
+    const loc=new URL(saved.image_url,base)
+    ensure(loc.origin===base && loc.pathname.startsWith('/static/'),'not-persisted')
+    const res=await fetch(loc,{redirect:'error'})
+    ensure(res.ok,'unreadable')
+    const img=sharp(Buffer.from(await res.arrayBuffer()),{limitInputPixels:50000000})
+    const {width,height}=await img.metadata()
+    ensure(width>=256&&height>=256,'small')
+    await img.webp({quality:92}).toFile(join(dir,role+'.webp'))
+    Object.assign(asset,{width,height,completed:new Date().toISOString()})
+    await save(dir,row)
+    console.log(s.value,role,width,height)
   }
   stage='gallery'
   await page.reload()
@@ -311,13 +268,10 @@ try{
     for(const s of batch){
       reason='unexpected'
       console.log('START',s.value)
-      try {
-        if(recheck?.turnarounds?.[s.value])await runTurnaround(page,s)
-        else await run(page,s)
-      } catch(err) {
+      try { await run(page,s) } catch(err) {
         if(active){
           active.row[active.supplement?'supplementFailure':'failure']=stage+' / '+reason
-          await (active.turnaround?saveTurnaround:save)(active.dir,active.row)
+          await save(active.dir,active.row)
         }
         if(mode==='pilot'||!active||['authentication','balance','forbidden','rate-limit','endpoint'].includes(reason))throw err
         console.error('STOP',stage,reason)
