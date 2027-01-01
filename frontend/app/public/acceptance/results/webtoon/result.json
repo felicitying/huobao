@@ -1,0 +1,61 @@
+{
+  "style": "webtoon",
+  "run": "53071606317",
+  "source": "王尔德《夜莺与玫瑰》",
+  "quote": "she would dance with me if I brought her red roses,” cried the young Student",
+  "started": "2027-01-01T01:53:24.760Z",
+  "assets": [
+    {
+      "role": "character",
+      "name": "学生",
+      "prompt": "Korean webtoon manhwa style, clean digital painting with soft gradient shading, slim elegant character proportions, large expressive eyes with detailed highlights, soft glowing skin rendering, romantic dreamy lighting, modern pastel-to-vivid color palette, detailed fashion and fabric rendering, webtoon key visual quality, consistent character design across shots, avoid heavy black ink outlines, avoid halftone dots, avoid 3D render look, avoid watercolor paper texture, avoid chibi proportions, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，十七八岁的少年，身形清瘦挺拔，肩线单薄，站姿略显拘谨，脸型偏窄，下颌线条柔和，皮肤干净透亮，眉眼清秀，眼睛偏大而明亮，睫毛较长，眼神执拗而带着期待，鼻梁挺直，唇形偏薄，微微抿唇，深棕黑色柔软短发，额前自然垂落碎发，鬓角略长，身穿白色短袖校服衬衫，领口微敞，衣摆自然垂在裤外，下身深蓝色校裤，脚穿白色帆布鞋，素颜清透无妆面，无任何配饰，手腕空净，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感\n角色设定图。保持人物身份、五官、发型、服饰与材质统一，背景干净。",
+      "taskId": 4,
+      "submitted": "2027-01-01T01:53:53.261Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:54:31.181Z"
+    },
+    {
+      "role": "scene",
+      "name": "校园天台花园",
+      "prompt": "Korean webtoon manhwa style, clean digital painting with soft gradient shading, slim elegant character proportions, large expressive eyes with detailed highlights, soft glowing skin rendering, romantic dreamy lighting, modern pastel-to-vivid color palette, detailed fashion and fabric rendering, webtoon key visual quality, consistent character design across shots, avoid heavy black ink outlines, avoid halftone dots, avoid 3D render look, avoid watercolor paper texture, avoid chibi proportions, 固定机位广角镜头，清晰的建立镜头，校园教学楼顶层的天台花园，开阔的露天平台，黄昏时分，前景（画面左下角一段砖石花坛的边角与几丛茂密绿叶，右侧近处一根金属栏杆立柱斜切入画），中景（开阔的露天平台地面，中央与两侧排列着数个砖石砌成的花坛，花坛里只有茂密的绿叶与光秃的枝头，没有一朵花，花坛之间留出通行的空地），后景（平台边缘细密的金属栏杆沿天际线横向延伸，栏杆之外是教学楼群的轮廓与远处城市天际线），出入口（画面左侧靠后一扇通往楼梯间的灰色金属门，门扇半开，门框与墙面齐平），地面（浅灰色水泥地面，有细微裂纹与旧水渍，被夕阳照出暖色反光），墙面（天台矮墙与楼梯间外墙为米白色涂料，边缘有轻微斑驳与雨水痕迹），花坛沿平台中央与两侧成排布置，砖石砌边简洁，栏杆沿平台四周连续围合，楼梯间门位于左侧靠后，空间结构连续、自洽，粉金色夕阳从画面右后方低角度斜照，天空呈粉到金的渐变光晕，光线柔亮温暖，栏杆与花坛在地面投下被拉长的影子，明暗过渡柔和，空气通透，氛围带着期待与微微的焦灼感，画面中没有任何人物，空场景，电影质感\n无人物空镜。去除人影、剪影与倒影，前中后景清晰，保留环境的光色层次。",
+      "taskId": 5,
+      "submitted": "2027-01-01T01:54:31.188Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:55:09.231Z"
+    },
+    {
+      "role": "prop",
+      "name": "红玫瑰",
+      "prompt": "Korean webtoon manhwa style, clean digital painting with soft gradient shading, slim elegant character proportions, large expressive eyes with detailed highlights, soft glowing skin rendering, romantic dreamy lighting, modern pastel-to-vivid color palette, detailed fashion and fabric rendering, webtoon key visual quality, consistent character design across shots, avoid heavy black ink outlines, avoid halftone dots, avoid 3D render look, avoid watercolor paper texture, avoid chibi proportions, 单品产品图，标准产品摄影视角，微俯视四分之三视角，单枝红玫瑰，花头饱满紧实，花瓣层层包裹、边缘微微外翻，色泽为浓郁的正红，花瓣表面带细微绒感与光泽；花茎挺直修长，呈深绿色，茎上分布数枚尖刺，下部保留两三片深绿带锯齿的叶片；整枝新鲜挺括，无枯萎或折损痕迹，长度约为一掌半，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节\n单件道具，完整轮廓，素色背景，接触阴影，不出现手和人物。",
+      "taskId": 6,
+      "submitted": "2027-01-01T01:55:09.246Z",
+      "width": 2880,
+      "height": 2880,
+      "completed": "2027-01-01T01:55:57.944Z"
+    }
+  ],
+  "complete": true,
+  "extracted": [
+    {
+      "role": "character",
+      "name": "学生",
+      "detail": "十七八岁的少年，身形清瘦挺拔，肩线单薄，站姿略显拘谨。脸型偏窄，下颌线条柔和，皮肤是少年人特有的干净透亮。眉眼清秀，眼睛偏大而明亮，睫毛较长，眼神里带着一股执拗的期待与焦灼，望出去时目光发亮，像随时会燃起来。鼻梁挺直，唇形偏薄，说话时习惯微微抿唇。头发是自然的深棕黑色，发质柔软，额前碎发被夕阳染上一层暖金。整体气质青涩、认真、带点笨拙的倔强，情绪都写在脸上，攥拳、深吸气这类小动作透出他不善掩饰的紧张与决心。 · 校园里的年轻学生，独自一人，心中藏着一个关于红玫瑰与共舞的约定。本集在天台花园中独自寻找红玫瑰，是全片的情感起点。",
+      "prompt": "Korean webtoon manhwa style, clean digital painting with soft gradient shading, slim elegant character proportions, large expressive eyes with detailed highlights, soft glowing skin rendering, romantic dreamy lighting, modern pastel-to-vivid color palette, detailed fashion and fabric rendering, webtoon key visual quality, consistent character design across shots, avoid heavy black ink outlines, avoid halftone dots, avoid 3D render look, avoid watercolor paper texture, avoid chibi proportions, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，十七八岁的少年，身形清瘦挺拔，肩线单薄，站姿略显拘谨，脸型偏窄，下颌线条柔和，皮肤干净透亮，眉眼清秀，眼睛偏大而明亮，睫毛较长，眼神执拗而带着期待，鼻梁挺直，唇形偏薄，微微抿唇，深棕黑色柔软短发，额前自然垂落碎发，鬓角略长，身穿白色短袖校服衬衫，领口微敞，衣摆自然垂在裤外，下身深蓝色校裤，脚穿白色帆布鞋，素颜清透无妆面，无任何配饰，手腕空净，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感"
+    },
+    {
+      "role": "scene",
+      "name": "校园天台花园",
+      "detail": "黄昏",
+      "prompt": "Korean webtoon manhwa style, clean digital painting with soft gradient shading, slim elegant character proportions, large expressive eyes with detailed highlights, soft glowing skin rendering, romantic dreamy lighting, modern pastel-to-vivid color palette, detailed fashion and fabric rendering, webtoon key visual quality, consistent character design across shots, avoid heavy black ink outlines, avoid halftone dots, avoid 3D render look, avoid watercolor paper texture, avoid chibi proportions, 固定机位广角镜头，清晰的建立镜头，校园教学楼顶层的天台花园，开阔的露天平台，黄昏时分，前景（画面左下角一段砖石花坛的边角与几丛茂密绿叶，右侧近处一根金属栏杆立柱斜切入画），中景（开阔的露天平台地面，中央与两侧排列着数个砖石砌成的花坛，花坛里只有茂密的绿叶与光秃的枝头，没有一朵花，花坛之间留出通行的空地），后景（平台边缘细密的金属栏杆沿天际线横向延伸，栏杆之外是教学楼群的轮廓与远处城市天际线），出入口（画面左侧靠后一扇通往楼梯间的灰色金属门，门扇半开，门框与墙面齐平），地面（浅灰色水泥地面，有细微裂纹与旧水渍，被夕阳照出暖色反光），墙面（天台矮墙与楼梯间外墙为米白色涂料，边缘有轻微斑驳与雨水痕迹），花坛沿平台中央与两侧成排布置，砖石砌边简洁，栏杆沿平台四周连续围合，楼梯间门位于左侧靠后，空间结构连续、自洽，粉金色夕阳从画面右后方低角度斜照，天空呈粉到金的渐变光晕，光线柔亮温暖，栏杆与花坛在地面投下被拉长的影子，明暗过渡柔和，空气通透，氛围带着期待与微微的焦灼感，画面中没有任何人物，空场景，电影质感"
+    },
+    {
+      "role": "prop",
+      "name": "红玫瑰",
+      "detail": "单枝红玫瑰，花头饱满紧实，花瓣层层包裹、边缘微微外翻，色泽为浓郁的正红，花瓣表面带细微绒感与光泽；花茎挺直修长，呈深绿色，茎上分布数枚尖刺，下部保留两三片深绿带锯齿的叶片；整枝新鲜挺括，无枯萎或折损痕迹，长度约为一掌半。",
+      "prompt": "Korean webtoon manhwa style, clean digital painting with soft gradient shading, slim elegant character proportions, large expressive eyes with detailed highlights, soft glowing skin rendering, romantic dreamy lighting, modern pastel-to-vivid color palette, detailed fashion and fabric rendering, webtoon key visual quality, consistent character design across shots, avoid heavy black ink outlines, avoid halftone dots, avoid 3D render look, avoid watercolor paper texture, avoid chibi proportions, 单品产品图，标准产品摄影视角，微俯视四分之三视角，单枝红玫瑰，花头饱满紧实，花瓣层层包裹、边缘微微外翻，色泽为浓郁的正红，花瓣表面带细微绒感与光泽；花茎挺直修长，呈深绿色，茎上分布数枚尖刺，下部保留两三片深绿带锯齿的叶片；整枝新鲜挺括，无枯萎或折损痕迹，长度约为一掌半，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节"
+    }
+  ],
+  "script": "## S01 | 外景 · 校园天台花园 | 粉金夕阳\n\n粉金色的夕阳铺满天台，柔亮的渐变光晕里，细密的线条勾出花坛与栏杆。一名年轻学生独自站在花坛前，指尖轻轻抚过空荡荡的枝头，眼神里满是期待与焦灼。\n\n学生：（低声自语，目光发亮）只要我带来红玫瑰，她就会和我跳舞。\n\n他抬头望向远处教学楼的方向，夕阳把他的影子拉得很长。花坛里只有绿叶，没有一朵花。他攥紧拳头，深吸一口气，转身快步离开。\n\n学生：（坚定）红玫瑰——我一定要找到。\n\n夕阳沉落，花坛的枝叶在风里轻轻摇晃，空无一花。"
+}
