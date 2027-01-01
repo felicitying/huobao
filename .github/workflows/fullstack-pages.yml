@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
   public:
+  workflow_run:
+    workflows: [Style acceptance]
+    branches: [main]
+    types: [completed]
 
 permissions:
   contents: read
