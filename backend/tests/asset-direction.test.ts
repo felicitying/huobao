@@ -22,3 +22,18 @@ test('64 styles retain their own medium across three asset types and unrelated s
     }
   }
 })
+
+test('character output keeps one four-view layout when reusing a legacy or generated prompt',()=>{
+  const preset=stylePresetSeeds.find(s=>s.value==='3d')!
+  const story='武松，玄色衣，布鞋'
+  const legacy='旧版半身海报，'+story
+  const prompt=composeAssetPrompt(preset.value,preset.prompt,legacy,'character',[])
+  assert.match(prompt,/单张16:9横图/)
+  assert.match(prompt,/第1格正面头肩特写.*双眼自然睁开/)
+  assert.match(prompt,/第2格正面全身.*第3格严格90度侧面全身.*第4格严格背面全身/)
+  assert.match(prompt,/后三格是无面部细节/)
+  assert.ok(prompt.includes(story))
+  assert.equal(prompt.match(/【角色四视图】/g)?.length,1)
+  assert.equal(composeAssetPrompt(preset.value,preset.prompt,prompt,'character',[]),prompt)
+  assert.doesNotMatch(composeAssetPrompt(preset.value,preset.prompt,story,'scene',[]),/【角色四视图】/)
+})

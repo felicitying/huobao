@@ -147,7 +147,7 @@ export async function generateImage(params: GenerateImageParams): Promise<number
     prompt: style?.prompt || params.prompt,
     model: params.model || config.model,
   }, {
-    size: params.size || '1920x1080',
+    size: role === 'character' ? '1920x1080' : params.size || '1920x1080',
     frameType: params.frameType,
     stylingId: params.stylingId,
     referenceImages: params.referenceImages,

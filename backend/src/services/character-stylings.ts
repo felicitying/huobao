@@ -5,7 +5,7 @@
  * - `characters` 表承载角色的固定样貌（appearance）、共享音色（voice_audio_url）及「默认主造型」（styling / final_prompt / image_url）
  * - `character_stylings` 表承载该角色除默认主造型外的多套造型变体（如晚礼服、战损装、睡衣、古装、少年态等）
  * - 分镜绑定角色时 `storyboard_characters.styling_id = null` 代表默认主造型，非空代表选用指定造型卡
- * - 生成造型卡三视图时，若默认主造型已有图片（`characters.image_url`），自动作为参考图传入以锁死五官与体态一致性
+ * - 生成造型卡四视图时，若默认主造型已有图片（`characters.image_url`），自动作为参考图传入以锁死五官与体态一致性
  */
 import { and, asc, inArray, isNull } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
@@ -44,12 +44,12 @@ export async function serializeCharactersWithStylings(chars: CharacterRow[]) {
 }
 
 /**
- * 构建使用「默认主形象图」垫图锁脸时的三视图提示词增强指令
+ * 构建使用「默认主形象图」垫图锁脸时的四视图提示词增强指令
  * 当 hasReferencePortrait 为 true 时，明确指示生图模型锁定参考图中的五官、骨相、年龄感与体态，仅替换妆造。
  */
 export function buildAnchoredStylingImagePrompt(basePrompt: string, hasReferencePortrait: boolean): string {
   const clean = (basePrompt || '').trim()
   if (!hasReferencePortrait || !clean) return clean
-  const anchorDirective = 'Strictly preserve the exact same facial features, face structure, eye shape, age impression, and body proportions of the character from the reference turnaround sheet; only replace hairstyle, clothing, makeup, and accessories with the new styling'
+  const anchorDirective = 'Strictly preserve the exact same facial features, face structure, eye shape, age impression, and body proportions of the character from the FIRST identity reference sheet; change only hairstyle, clothing, makeup and accessories. Render detailed facial features in the left head close-up only'
   return `${anchorDirective}, ${clean}`
 }

@@ -85,7 +85,7 @@ export async function checkStyleGallery(page, base) {
       const card=page.locator('[data-asset-key="prop:'+id+'"]')
       await runButton(card,id,card.getByRole('button',{name:'生成',exact:true}),style,firstSubject)
       if(value==='watercolor'){
-        await card.click()
+        await card.locator('.asset-name').click()
         const editedSubject='包着旧棉布的木制挂钟'
         await page.locator('.mat-detail-prompt-text').fill(editedSubject+'，style: photorealistic')
         await runButton(card,id,page.locator('.mat-detail-foot').getByRole('button',{name:'重绘',exact:true}),style,editedSubject)
