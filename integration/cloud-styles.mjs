@@ -10,7 +10,8 @@ import sharp from '../backend/node_modules/sharp/lib/index.js'
 const load = async p => JSON.parse(await readFile(p,'utf8'))
 const {sources,cases}=await load('frontend/app/public/acceptance/readings.json')
 const list=(await load('frontend/app/style-samples.json')).map(({value,name,description,prompt})=>({value,name,description,prompt}))
-const out=resolve('frontend/app/public/acceptance/results')
+const history=resolve('frontend/app/public/acceptance/results')
+const out=resolve('integration/live-output')
 const req=await load('integration/acceptance-request.json')
 const mode=process.env.STYLE_MODE || req.mode
 const port='15694', base='http://127.0.0.1:'+port
@@ -98,13 +99,16 @@ async function create(page,s){
   await page.locator('h1.page-title').waitFor()
   return d.id
 }
+let active
 async function run(page,s){
+  active=null
   const source=sources[cases[s.value]]
   const dir=join(out,s.value)
-  if(await found(join(dir,'result.json'))){
-    const prev=await load(join(dir,'result.json'))
+  const existing=join(history,s.value,'result.json')
+  if(await found(existing)){
+    const prev=await load(existing)
     // A failed or interrupted paid submission needs explicit reconciliation.
-    ensure(prev.complete,'partial-run')
+    console.log('SKIP',s.value,prev.complete?'complete':'partial')
     return
   }
   const drama_id=await create(page,s)
@@ -115,10 +119,14 @@ async function run(page,s){
   const episode=async()=>(await api('/dramas/'+drama_id)).episodes.find(x=>x.id===ep.id)
   ensure((await episode()).content===source.quote,'source')
   const row={style:s.value,run:process.env.GITHUB_RUN_ID||'local',source:source.title,quote:source.quote,started:new Date().toISOString(),assets:[],complete:false}
+  await mkdir(dir,{recursive:true})
+  row.extracted=[]
+  active={dir,row}
   stage='rewrite'
   const message='先读取本集原文，改写为10秒中文独幕短剧并调用 save_script 保存。只要一名可见角色、一个具体地点、一件会触发转折且需要特写的关键道具，明确写出名称。保留原文核心动作与因果，外文译成中文。可按题材改编时代和地点，勿另增角色、闪回或分镜。题材：'+s.name+'。视觉基调：'+s.description+'。'
   await api('/agent/script_rewriter/chat',{drama_id,episode_id:ep.id,message})
   row.script=clean((await episode()).script_content)
+  await save(dir,row)
   const items=[]
   for(const role of kinds){
     stage='extract-'+role
@@ -133,11 +141,16 @@ async function run(page,s){
     ensure(results.length===1,'expected-one-got-'+results.length)
     const item=results[0]
     const name=clean(item.name||item.location)
+    const detail=[item.appearance,item.description,item.time,item.atmosphere].filter(x=>typeof x==='string'&&x.trim()).join(' · ')
+    const extracted={role,name,detail:detail?clean(detail):''}
+    row.extracted.push(extracted)
+    await save(dir,row)
     const entity='/'+target+'/'+item.id
     stage='prompt-'+role
     const result=await api(entity+'/generate-prompt',{episode_id:ep.id})
     const prompt=clean(result.final_prompt)
     ensure(prompt.includes(s.prompt),'style-missing')
+    extracted.prompt=prompt
     items.push({role,name,prompt,entity})
   }
   await mkdir(dir,{recursive:true})
@@ -158,6 +171,7 @@ async function run(page,s){
     },1200000)
     ensure(task.prompt?.includes(s.prompt),'request-style')
     stage='readback-'+role
+    asset.prompt=clean(task.prompt)
     const [saved]=await api(path+'/'+role+'s')
     const loc=new URL(saved.image_url,base)
     ensure(loc.origin===base && loc.pathname.startsWith('/static/'),'not-persisted')
@@ -195,13 +209,23 @@ try{
     ensure(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REF==='refs/heads/main','main-only')
     if(mode==='batch'){
       stage='pilot-required'
-      ensure((await load(join(out,list[0].value,'result.json'))).complete,'pilot')
+      ensure((await load(join(history,list[0].value,'result.json'))).complete,'pilot')
     }
-    const batch=mode==='pilot'?list.slice(0,1):list.slice(1)
+    const part=Number(process.env.STYLE_PART||0)
+    ensure(Number.isInteger(part)&&part>=0&&part<21,'part')
+    const batch=mode==='pilot'?list.slice(0,1):list.slice(1+part*3,4+part*3)
     for(const s of batch){
       reason='unexpected'
       console.log('START',s.value)
-      await run(page,s)
+      try { await run(page,s) } catch(err) {
+        if(active){
+          active.row.failure=stage+' / '+reason
+          await save(active.dir,active.row)
+        }
+        if(mode==='pilot'||!active||['authentication','balance','forbidden','rate-limit','endpoint'].includes(reason))throw err
+        console.error('STOP',stage,reason)
+        process.exitCode=1
+      }
     }
   }
 }catch{

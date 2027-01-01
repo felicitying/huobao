@@ -79,17 +79,29 @@ async function start(){
      const a=text('article'),h=text('div'),grid=text('div','','grid'),r=s.result
      a.id=s.value
      h.append(text('small',String(s.number).padStart(2,'0')),text('h2',s.name),text('span',s.group),text('span',s.status,s.status==='符合'?'done':''))
+     if(r?.complete)h.append(link('进入项目 ↗','../drama/'+(catalog.findIndex(x=>x.value===s.value)+1)))
      if(r?.run)h.append(link('查看云端记录 ↗','https://github.com/felicitying/huobao/actions/runs/'+r.run))
      grid.append(image('项目封面','../styles/'+s.value+'-cover.webp'))
      for(const [role,label] of [['character','角色'],['scene','场景'],['prop','道具']]){
-       const item=r?.assets.find(x=>x.role===role)
+       const item=r?.assets.find(x=>x.role===role)||r?.extracted?.find(x=>x.role===role)
        grid.append(image(label+(item?' · '+item.name:''),item?.completed?'results/'+s.value+'/'+role+'.webp':''))
      }
      a.append(h,text('p',s.description),grid,link(s.source.title+' ↗',s.source.url),text('blockquote',s.source.quote))
      if(r){
        const d=text('details')
-       d.append(text('summary','查看改写剧本、提取结果和图片提示词'),text('pre',r.script))
-       for(const item of r.assets)d.append(text('strong',item.name),text('pre',item.prompt))
+       const assets=r.extracted||r.assets
+       const labels={character:'角色',scene:'场景',prop:'道具'}
+       d.append(text('summary','查看流程 · 改写剧本、提取结果和图片提示词'),
+         text('h3','01　原文改写'),text('pre',r.script||'尚未保存剧本'),
+         text('h3','02　资产提取'))
+       for(const item of assets)d.append(text('strong',labels[item.role]+' · '+item.name),text('pre',item.detail||''))
+       d.append(text('h3','03　生成图片'))
+       for(const item of assets){
+         const job=r.assets.find(x=>x.role===item.role)
+         const info=job?.completed?job.width+' × '+job.height+' · '+new Date(job.completed).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' 北京时间':job?'未回收图片':'尚未提交'
+         d.append(text('strong',item.name+'　'),text('small',info),text('pre',job?.prompt||item.prompt))
+       }
+       if(r.failure)d.append(text('p','流程中断 · '+r.failure))
        a.append(d)
        if(r.review)a.append(text('p',r.review.note))
      }
