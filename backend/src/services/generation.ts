@@ -124,10 +124,17 @@ export async function generateImage(params: GenerateImageParams): Promise<number
   if (!config) throw new Error('未配置图片模型，请先到「设置」页添加并启用 AI 服务')
 
   const role = params.characterId ? 'character' : params.sceneId ? 'scene' : params.propId ? 'prop' : null
+  if (role) {
+    const table = role === 'character' ? schema.characters : role === 'scene' ? schema.scenes : schema.props
+    const id = params.characterId || params.sceneId || params.propId
+    const [asset] = await db.select({ owner: table.dramaId }).from(table).where(eq(table.id, Number(id)))
+    if (!asset || (params.dramaId && Number(params.dramaId) !== asset.owner)) throw new Error('资产与项目不匹配')
+    params = { ...params, dramaId: asset.owner }
+  }
   const style = role && params.dramaId ? await assetStyle(params.dramaId, params.prompt, role) : null
   const protocol = resolveImageAdapterKey(config.provider, config.protocol)
   const canReference = protocol === 'gemini' || protocol === 'volcengine' || protocol === 'hxyyds' ||
-    (protocol === 'openai' && /^(?:gpt|agnes)-image-/.test(params.model || config.model || ''))
+    (protocol === 'openai' && (/^(?:gpt|agnes)-image-/.test(params.model || config.model || '') || config.baseUrl.includes('agnes-ai.com')))
   const styleReference = canReference && style?.value && /^(?:3d|anime|ghibli|watercolor|comic|guofeng|webtoon|noir|film-[0-9]{2})$/.test(style.value)
     ? style.value : undefined
   const id = await createTask('image', config, {
@@ -561,6 +568,7 @@ async function processTask(id: number, config: AIConfig) {
         const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
         const dirs = [process.env.FRONTEND_DIST, path.join(root, 'frontend/app/public'), path.join(root, 'frontend/dist')]
         const ref = dirs.filter(Boolean).map(dir => path.join(dir!, 'styles', file)).find(p => fs.existsSync(p))
+        if (!ref) throw new Error('项目风格参考图缺失，请检查前端资源：' + file)
         if (ref) {
           const sharp = (await import('sharp')).default
           const buffer = await sharp(ref).png().toBuffer()
