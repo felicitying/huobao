@@ -22,7 +22,7 @@ test('local import is isolated, repeatable and preserves user edits', async()=>{
     assert.equal(items.length,first.assets)
     assert.equal(items.filter(i=>i.imageUrl).length,first.images)
     for(const x of items)if(x.imageUrl)assert.ok(fs.statSync(path.join(tmp,x.imageUrl)).size>0)
-    db.update(schema.dramas).set({title:'修改后的标题'}).where(eq(schema.dramas.id,projects[0].id)).run()
+    db.update(schema.dramas).set({title:'修改后的标题',style:'anime'}).where(eq(schema.dramas.id,projects[0].id)).run()
     assert.deepEqual(importAcceptance(),{created:0,updated:0,skipped:first.created,assets:0,images:0})
     assert.equal(db.select().from(schema.dramas).where(eq(schema.dramas.id,projects[0].id)).get()?.title,'修改后的标题')
     const older=db.select().from(schema.dramas).where(eq(schema.dramas.style,'film-22')).get()

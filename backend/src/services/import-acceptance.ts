@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {and,eq} from 'drizzle-orm'
+import {and,eq,isNotNull} from 'drizzle-orm'
 import {db, schema, getInsertId} from '../db/index.js'
 import {stylePresetSeeds} from '../db/sqlite-schema.js'
 import {STORAGE_ROOT} from '../utils/paths.js'
@@ -31,6 +31,17 @@ export function importAcceptance(){
   let created=0,updated=0,skipped=0,assets=0,images=0
   try{
     db.transaction(tx=>{
+      const knownProjects=new Map<string,{project:typeof schema.dramas.$inferSelect;meta:ImportMetadata}>()
+      for(const project of tx.select().from(schema.dramas).where(isNotNull(schema.dramas.metadata)).all()){
+        try{
+          const meta=JSON.parse(project.metadata!)
+          if(typeof meta?.acceptanceStyle==='string'&&!knownProjects.has(meta.acceptanceStyle)){
+            knownProjects.set(meta.acceptanceStyle,{project,meta})
+          }
+        }catch{
+          // Metadata from unrelated local projects may use a different format.
+        }
+      }
       for(const {value,name} of stylePresetSeeds){
         const dir=path.join(root,'acceptance/results',value)
         const file=path.join(dir,'result.json')
@@ -44,17 +55,7 @@ export function importAcceptance(){
         const additions=(audit?.add||[]).map(([role,name,detail])=>({role:role as Item['role'],name,detail}))
         const keyOf=(item:Item)=>JSON.stringify([item.role,item.name])
         const addedKeys=additions.map(keyOf)
-        const projects=tx.select().from(schema.dramas)
-          .where(eq(schema.dramas.style,value)).all()
-        let prior:ImportMetadata|undefined
-        const project=projects.find(d=>{
-          try{
-            const meta=d.metadata?JSON.parse(d.metadata):null
-            if(meta?.acceptanceStyle!==value)return false
-            prior=meta
-            return true
-          }catch{return false}
-        })
+        const {project,meta:prior}=knownProjects.get(value)||{}
         if(project?.deletedAt){skipped++;continue}
         const imageKeys=r.assets.filter(a=>a.completed).map(keyOf)
         const metadata=JSON.stringify({...prior,acceptanceStyle:value,added:[...new Set([...(prior?.added||[]),...addedKeys])],
