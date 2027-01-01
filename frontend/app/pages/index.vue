@@ -339,6 +339,11 @@ function coverInitial(d) {
   return String(d.title || '?').trim().slice(0, 1).toUpperCase() || '?'
 }
 
+const priorityStyles = new Map(samples.filter(s => s.priority).map(s => [s.value, s.priority]))
+function acceptanceRank(project) {
+  return project.title?.startsWith('原文实测 · ') ? priorityStyles.get(project.style) ?? Infinity : Infinity
+}
+
 const filteredDramas = computed(() => {
   const keyword = searchKeyword.value.trim().toLowerCase()
   const items = dramas.value.filter((d) => {
@@ -349,6 +354,8 @@ const filteredDramas = computed(() => {
   })
 
   return [...items].sort((a, b) => {
+    const rankA = acceptanceRank(a), rankB = acceptanceRank(b)
+    if (rankA !== rankB) return rankA - rankB
     if (sortMode.value === 'title') return String(a.title || '').localeCompare(String(b.title || ''), 'zh-CN')
     return new Date(b.updated_at || b.updatedAt || 0).getTime() - new Date(a.updated_at || a.updatedAt || 0).getTime()
   })

@@ -80,10 +80,11 @@ async function start(){
      const a=text('article'),h=text('div'),grid=text('div','','grid'),r=s.result
      a.id=s.value
      h.append(text('small',String(s.number).padStart(2,'0')),text('h2',s.name),text('span',s.group),text('span',s.status,s.status==='符合'?'done':''))
+     if(s.priority)h.append(text('span','优先验收 '+s.priority))
      if(r?.script)h.append(link('进入项目 ↗','../drama/'+(catalog.findIndex(x=>x.value===s.value)+1)))
      if(r?.run)h.append(link('查看云端记录 ↗','https://github.com/felicitying/huobao/actions/runs/'+r.run))
      grid.append(image('项目封面','../styles/'+s.value+'-cover.webp'))
-     for(const [role,label] of [['character','角色'],['scene','场景'],['prop','道具']]){
+     for(const [role,label] of [['character',s.priority?'角色四视图':'角色'],['scene','场景'],['prop','道具']]){
        const item=r?.assets.find(x=>x.role===role)||r?.inventory?.find(x=>x.role===role)
        grid.append(image(label+(item?' · '+item.name:''),item?.completed?'results/'+s.value+'/'+role+'.webp':''))
      }

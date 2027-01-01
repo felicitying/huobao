@@ -37,7 +37,7 @@ jobs:
         run: |
           echo "Text configured $HAS_TEXT, image configured $HAS_IMAGE"
           mode=${MODE:-$(node -p 'require("./integration/acceptance-request.json").mode')}
-          case "$mode" in check|pilot|batch|repair) ;; *) exit 1 ;; esac
+          case "$mode" in check|pilot|batch|repair|priority) ;; *) exit 1 ;; esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           if [ "$mode" != check ]; then
             test "$HAS_TEXT" = true && test "$HAS_IMAGE" = true || exit 1
@@ -57,7 +57,7 @@ jobs:
         run: node integration/cloud-styles.mjs
       - name: Rewrite, extract and generate through the configured providers
         id: live
-        if: steps.plan.outputs.mode == 'pilot' || steps.plan.outputs.mode == 'batch' || steps.plan.outputs.mode == 'repair'
+        if: steps.plan.outputs.mode == 'pilot' || steps.plan.outputs.mode == 'batch' || steps.plan.outputs.mode == 'repair' || steps.plan.outputs.mode == 'priority'
         timeout-minutes: 325
         env:
           STYLE_MODE: ${{ steps.plan.outputs.mode }}
@@ -97,7 +97,7 @@ jobs:
             name=$(basename "$file")
             case "$name" in character.webp|scene.webp|prop.webp|result.json) ;; *) exit 1 ;; esac
             style=$(basename "$(dirname "$file")")
-            [[ "$style" =~ ^(3d|anime|ghibli|watercolor|comic|guofeng|webtoon|noir|film-[0-9]{2})$ ]] || exit 1
+            [[ "$style" =~ ^(3d|anime|ghibli|watercolor|comic|guofeng|webtoon|noir|(3d|2d|paint|live|ink)-[a-z-]+|film-[0-9]{2})$ ]] || exit 1
             mkdir -p "$root/$style"
             cp "$file" "$root/$style/$name"
           done

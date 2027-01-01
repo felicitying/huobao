@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: 'check 不计费，pilot 试拍第一组，batch 继续剩余组'
-        options: [check, pilot, batch]
+        options: [check, pilot, batch, priority]
         default: check
   push:
     branches: [main]
@@ -34,10 +34,12 @@ jobs:
           MODE: ${{ inputs.mode }}
         run: |
           mode=${MODE:-$(node -p 'require("./integration/acceptance-request.json").mode')}
-          case "$mode" in check|pilot|batch) ;; *) exit 1 ;; esac
+          case "$mode" in check|pilot|batch|priority) ;; *) exit 1 ;; esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           if [ "$mode" = batch ]; then
             echo "parts=$(node -p 'JSON.stringify(Array.from({length:21},(_,i)=>i))')" >> "$GITHUB_OUTPUT"
+          elif [ "$mode" = priority ]; then
+            echo 'parts=[0,1,2,3]' >> "$GITHUB_OUTPUT"
           else
             echo 'parts=[0]' >> "$GITHUB_OUTPUT"
           fi

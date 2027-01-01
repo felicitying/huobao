@@ -1,3 +1,5 @@
+import { stripCharacterSheetLayout, withCharacterSheetLayout } from './character-sheet.js'
+
 export type AssetRole = 'character' | 'scene' | 'prop'
 
 const media: Record<string,string> = {
@@ -17,7 +19,7 @@ const media: Record<string,string> = {
   'film-50':'圆润夸张的三维卡通比例，造型简洁，材质柔和。',
 }
 const roles = {
-  character:'同一角色，左侧正脸特写，右侧正面、侧面、背面全身。服装造型一致，完整露出头和鞋，纯白底。年龄、性别、体态、发型和物种按本次资产，禁止沿用风格参考图中的人物身份。',
+  character:'年龄、性别、体态、发型、鞋履与物种按本次资产，禁止沿用风格参考图中的人物身份。上文旧构图与固定四格冲突时，以下方角色四视图规范为准。',
   scene:'无人物环境空镜，无人影、倒影或剪影。按剧本布置空间与时代。未指定文字则保持招牌空白；必须入镜的文字使用剧本指定的内容和语言。',
   prop:'单件道具完整入画，白底无手无人。白底仅限定背景。物体的轮廓、明暗过渡、投影边缘与材质纹理均按项目媒介呈现。',
 }
@@ -26,6 +28,7 @@ const directives=/^(?:(?:画风|风格|绘制媒介|渲染风格|style)\s*[:：]
 
 export function composeAssetPrompt(value:string,prefix:string,input:string,role:AssetRole,known:string[]) {
   let body=input.split(mark)[0].trim()
+  if(role==='character')body=stripCharacterSheetLayout(body)
   // Only remove complete preset prefixes. A physical object such as a watercolour brush is story content.
   for(const p of [...new Set([prefix,...known])].filter(Boolean).sort((a,b)=>b.length-a.length)){
     if(body===p || (body.startsWith(p)&&/^[,，。\s]/.test(body.slice(p.length))))body=body.slice(p.length).replace(/^[,，。\s]+/,'')
@@ -33,5 +36,6 @@ export function composeAssetPrompt(value:string,prefix:string,input:string,role:
   body=body.replace(/(^|[,，；;。\n])([^,，；;。\n]+)/g, (all,sep,t)=>directives.test(t.trim())?'':all).replace(/^[,，；;。\s]+/,'')
   const medium=media[value] || (/^film-(27|41|42|49)$/.test(value)?'高精度三维国漫，统一建模比例、材质和体积光。':
     /^film-\d\d$/.test(value)?'电影实拍，采用项目指定曝光、色彩与镜头质感，保持自然材质。':'')
-  return prefix+', '+body+mark+medium+roles[role]+'题材、时代、地点和人物身份由剧本确定。画面媒介、线条、光影和色彩服从项目风格。'
+  const prompt=prefix+', '+body+mark+medium+roles[role]+'题材、时代、地点和人物身份由剧本确定。画面媒介、线条、光影和色彩服从项目风格。'
+  return role==='character'?withCharacterSheetLayout(prompt):prompt
 }

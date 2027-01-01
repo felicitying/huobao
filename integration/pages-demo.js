@@ -1,6 +1,6 @@
 // Loaded only by the Pages build. No remote API or persistent credentials.
 (() => {
-  const key = 'huobao:pages:projects:v6:' + window.huobaoStyles.filter(s=>s.verified).map(s=>s.verified.run+'-'+s.verified.inventory.length+'-'+s.verified.assets.length).join('-')
+  const key = 'huobao:pages:projects:v7:' + window.huobaoStyles.filter(s=>s.verified).map(s=>s.verified.run+'-'+s.verified.inventory.length+'-'+s.verified.assets.length).join('-')
   const samples = window.huobaoStyles
   const seed = (s, index) => {
     const v = s.verified
@@ -141,7 +141,7 @@
     const note = document.createElement('aside')
     note.id = 'preview-note'
     const count=samples.filter(s=>s.verified).length
-    note.textContent = '原文实测 '+count+'/64 · 其余为样片。修改仅保存在此标签页，请勿输入密钥。'
+    note.textContent = '原文实测 '+count+'/'+samples.length+' · 其余为样片。修改仅保存在此标签页，请勿输入密钥。'
     const checks=document.createElement('a')
     checks.textContent='查看云端验收 ↗'
     checks.href='/huobao/acceptance/'

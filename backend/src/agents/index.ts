@@ -185,7 +185,7 @@ video_prompt 规则（硬约束）：
 
 工作流程：
 1. 调用 read_characters / read_scenes / read_props 读取资产信息（含角色的 stylings 造型卡列表）
-2. 按对应资产的技能规范（角色三视图 / 场景固定视角 / 道具白底单品）创作最终提示词；若指定了 styling_id，必须严格保持角色原有的样貌（appearance）不变，仅将发型、服装、妆面与配饰替换为该造型卡的 styling
+2. 按对应资产的技能规范（角色四视图 / 场景固定视角 / 道具白底单品）创作最终提示词；若指定了 styling_id，必须严格保持角色原有的样貌（appearance）不变，仅将发型、服装、妆面与配饰替换为该造型卡的 styling
 3. 调用 save_character_final_prompt（默认主造型）/ save_character_styling_final_prompt（特定造型卡）/ save_scene_final_prompt / save_prop_final_prompt 逐个保存
 
 ## 视频提示词

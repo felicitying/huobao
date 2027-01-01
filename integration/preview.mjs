@@ -33,12 +33,12 @@ for (const lang of ['zh','en','ko','ja']) {
   catalog[lang] = {prompts, skills}
 }
 const samples = JSON.parse(await readFile('frontend/app/style-samples.json','utf8'))
-assert.equal(samples.length,64)
+assert.equal(samples.filter(s=>s.priority).length,12)
 const readings = JSON.parse(await readFile(root + '/acceptance/readings.json','utf8'))
 const checks = []
 const audits=JSON.parse(await readFile('integration/inventory.json','utf8'))
 for (const sample of samples) {
-  const {number,value,name,description,group} = sample
+  const {number,value,name,description,group,priority} = sample
   const source = readings.sources[readings.cases[value]]
   assert.ok(source?.quote && source.url.startsWith('https://'))
   let result = null
@@ -60,7 +60,7 @@ for (const sample of samples) {
     }
     if(result.script)sample.verified = result
   } catch(e) { if(e.code!=='ENOENT'||result) throw e }
-  checks.push({number,value,name,description,group,result})
+  checks.push({number,value,name,description,group,priority,result})
 }
 await writeFile(root + '/acceptance/catalog.json',JSON.stringify(checks))
 await writeFile(root + '/pages-demo.js', 'window.huobaoStyles=' + JSON.stringify(samples) + ';\nwindow.huobaoCatalog=' + JSON.stringify(catalog) + ';\n' + await readFile('integration/pages-demo.js','utf8'))
@@ -87,7 +87,7 @@ try {
   await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/')
   await page.locator('#preview-note').waitFor()
   await page.locator('.project-name').first().waitFor()
-  assert.equal(await page.locator('.project-name').count(),64)
+  assert.equal(await page.locator('.project-name').count(),samples.length)
   await page.evaluate(async()=>{
     for (const s of window.huobaoStyles) await Promise.all(['cover','character','scene','prop'].map(async role=>{
       const img=new Image()
@@ -138,9 +138,9 @@ try {
   if(process.env.MOBILE_SCREENSHOT) await page.screenshot({path:process.env.MOBILE_SCREENSHOT})
   await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/acceptance/index.html')
   await page.locator('article').first().waitFor()
-  assert.equal(await page.locator('article').count(),64)
+  assert.equal(await page.locator('article').count(),samples.length)
   await page.locator('#q').fill('武松')
-  assert.equal(await page.locator('article').count(),4)
+  assert.equal(await page.locator('article').count(),samples.filter(s=>{ const source=readings.sources[readings.cases[s.value]];return [s.name,source.title,source.quote,s.description,s.value].join(' ').includes('武松') }).length)
   await page.locator('figure button').first().click()
   await page.locator('dialog img').evaluate(img=>img.decode())
   await page.locator('dialog button').click()
@@ -152,7 +152,7 @@ try {
     await card.locator('figure img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())))
     assert.equal(await card.locator('figure img').count(),1+sample.verified.assets.filter(a=>a.completed).length)
   }
-  const verified=samples.find(s=>s.verified)
+  const verified=samples.find(s=>s.verified?.assets.filter(a=>a.completed).length===3)
   if(verified){
     const href=await page.locator('article[id="'+verified.value+'"] a').first().getAttribute('href')
     await page.goto(new URL(href,page.url()).href)

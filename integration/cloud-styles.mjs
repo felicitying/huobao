@@ -9,7 +9,7 @@ import sharp from '../backend/node_modules/sharp/lib/index.js'
 
 const load = async p => JSON.parse(await readFile(p,'utf8'))
 const {sources,cases}=await load('frontend/app/public/acceptance/readings.json')
-const list=(await load('frontend/app/style-samples.json')).map(({value,name,description,prompt})=>({value,name,description,prompt}))
+const list=(await load('frontend/app/style-samples.json')).map(({value,name,description,prompt,priority})=>({value,name,description,prompt,priority}))
 const history=resolve('frontend/app/public/acceptance/results')
 const out=resolve('integration/live-output')
 const req=await load('integration/acceptance-request.json')
@@ -76,7 +76,7 @@ async function launch(){
   await poll(()=>fetch(base+'/api/v1/health').then(r=>r.ok,()=>false),60000)
   for(const cfg of configs)await api('/ai-configs',cfg)
   const styles=await api('/style-presets')
-  ensure(list.length===64&&Object.keys(cases).length===64&&list.every(s=>sources[cases[s.value]]&&styles.find(p=>p.value===s.value)?.prompt===s.prompt),'catalog')
+  ensure(list.length===Object.keys(cases).length&&list.every(s=>sources[cases[s.value]]&&styles.find(p=>p.value===s.value)?.prompt===s.prompt),'catalog')
   stage='browser'
   browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'})
   const page=await browser.newPage({locale:'zh-CN',viewport:{width:1440,height:960}})
@@ -179,11 +179,14 @@ async function run(page,s){
   // A prior request without an image may have been charged. Never submit that role again.
   const used=new Set(row.previous?.flatMap(p=>p.assets.map(a=>a.role))||[])
   const available=items.filter(x=>!used.has(x.role))
+  const priorityTest=mode==='priority'
+  const representatives=kinds.map(role=>available.find(x=>x.role===role&&x.lead)||available.find(x=>x.role===role))
+  if(priorityTest)ensure(representatives.every(Boolean),'missing-role-in-extraction')
   const selected=supplement?items.find(x=>x.role===supplement.role&&x.name===supplement.name):
     available.find(x=>x.lead)||available.find(x=>x.role==='character')
     ||available.find(x=>!items.some(y=>y.role!==x.role&&y.name===x.name))||available[0]
   ensure(selected,'no-asset')
-  for(const {role,name,entity,extracted} of [selected]){
+  for(const {role,name,entity,extracted} of priorityTest?representatives:[selected]){
     stage='prompt-'+role
     const draft=await api(entity+'/generate-prompt',{episode_id:ep.id})
     const prompt=clean(draft.final_prompt)
@@ -219,6 +222,7 @@ async function run(page,s){
       return job.status==='completed'&&job
     },1200000)
     ensure(task.prompt?.includes(s.prompt),'request-style')
+    if(priorityTest&&role==='character')ensure(task.prompt.includes('【角色四视图】'),'request-four-view')
     stage='readback-'+role
     asset.prompt=clean(task.prompt)
     const saved=(await api(path+'/'+role+'s')).find(x=>entity.endsWith('/'+x.id))
@@ -239,7 +243,7 @@ async function run(page,s){
   await page.locator('.page-tabs .tab-btn').nth(1).click()
   const images=page.locator('.asset-card img, .character-asset-card img')
   await images.first().waitFor()
-  await poll(async()=>await images.count()>=1,25000)
+  await poll(async()=>await images.count()>=(priorityTest?3:1),25000)
   await images.evaluateAll(arr=>Promise.all(arr.map(img=>img.decode())))
   row.complete=true
   if(supplement)delete row.review
@@ -247,24 +251,24 @@ async function run(page,s){
   console.log('SAVED',s.value)
 }
 try{
-  ensure(['check','pilot','batch','repair'].includes(mode),'mode')
+  ensure(['check','pilot','batch','repair','priority'].includes(mode),'mode')
   if(mode!=='check')configs.push(config('text'),config('image'))
   delete process.env.HUOBAO_TEXT
   delete process.env.HUOBAO_IMAGE
   const page=await launch()
   if(mode==='check'){
     for(const s of list)await create(page,s)
-    console.log('64 browser selections and project writes checked, no provider requests.')
+    console.log(list.length+' browser selections and project writes checked, no provider requests.')
   }else{
     ensure(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REF==='refs/heads/main','main-only')
     if(mode==='batch'){
       stage='pilot-required'
-      ensure((await load(join(history,list[0].value,'result.json'))).complete,'pilot')
+      ensure((await load(join(history,list[24].value,'result.json'))).complete,'pilot')
     }
     const part=Number(process.env.STYLE_PART||0)
     ensure(Number.isInteger(part)&&part>=0&&part<21,'part')
     const requested=recheck?.styles||[]
-    const batch=mode==='repair'?list.filter(s=>requested.includes(s.value)).slice(part*3,part*3+3):mode==='pilot'?list.slice(0,1):list.slice(1+part*3,4+part*3)
+    const batch=mode==='priority'?list.filter(s=>s.priority).slice(part*3,part*3+3):mode==='repair'?list.filter(s=>requested.includes(s.value)).slice(part*3,part*3+3):mode==='pilot'?list.slice(24,25):list.slice(25+part*3,28+part*3)
     for(const s of batch){
       reason='unexpected'
       console.log('START',s.value)

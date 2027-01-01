@@ -135,7 +135,7 @@ export async function generateImage(params: GenerateImageParams): Promise<number
   const protocol = resolveImageAdapterKey(config.provider, config.protocol)
   const canReference = protocol === 'gemini' || protocol === 'volcengine' || protocol === 'hxyyds' ||
     (protocol === 'openai' && (/^(?:gpt|agnes)-image-/.test(params.model || config.model || '') || config.baseUrl.includes('agnes-ai.com')))
-  const styleReference = canReference && style?.value && /^(?:3d|anime|ghibli|watercolor|comic|guofeng|webtoon|noir|film-[0-9]{2})$/.test(style.value)
+  const styleReference = canReference && style?.value && /^(?:3d|anime|ghibli|watercolor|comic|guofeng|webtoon|noir|(?:3d|2d|paint|live|ink)-[a-z-]+|film-[0-9]{2})$/.test(style.value)
     ? style.value : undefined
   const id = await createTask('image', config, {
     storyboardId: params.storyboardId,
@@ -147,7 +147,7 @@ export async function generateImage(params: GenerateImageParams): Promise<number
     prompt: style?.prompt || params.prompt,
     model: params.model || config.model,
   }, {
-    size: params.size || '1920x1080',
+    size: role === 'character' ? '1920x1080' : params.size || '1920x1080',
     frameType: params.frameType,
     stylingId: params.stylingId,
     referenceImages: params.referenceImages,
