@@ -36,6 +36,7 @@ const samples = JSON.parse(await readFile('frontend/app/style-samples.json','utf
 assert.equal(samples.length,64)
 const readings = JSON.parse(await readFile(root + '/acceptance/readings.json','utf8'))
 const checks = []
+const audits=JSON.parse(await readFile('integration/inventory.json','utf8'))
 for (const sample of samples) {
   const {number,value,name,description,group} = sample
   const source = readings.sources[readings.cases[value]]
@@ -46,14 +47,18 @@ for (const sample of samples) {
     result = JSON.parse(await readFile(dir+'/result.json','utf8'))
     assert.equal(result.style,value)
     assert.equal(result.quote,source.quote)
-    if(result.complete) {
-      assert.equal(result.assets.length,3)
-      for(const role of ['character','scene','prop']){
-        assert.ok(result.assets.find(a=>a.role===role)?.completed)
-        assert.ok((await readFile(dir+'/'+role+'.webp')).length>0)
-      }
-      sample.verified = result
+    const audit=audits[value]
+    result.inventory=[...(result.extracted||result.assets).map(x=>({...x}))]
+    for(const [role,name,detail] of audit?.add||[]){
+      if(!result.inventory.some(x=>x.role===role&&x.name===name))result.inventory.push({role,name,detail,added:true})
     }
+    result.audit=audit?.note
+    for(const asset of result.assets.filter(a=>a.completed)){
+      assert.ok(['character','scene','prop'].includes(asset.role))
+      assert.ok(result.inventory.some(x=>x.role===asset.role&&x.name===asset.name))
+      assert.ok((await readFile(dir+'/'+asset.role+'.webp')).length>0)
+    }
+    if(result.script)sample.verified = result
   } catch(e) { if(e.code!=='ENOENT'||result) throw e }
   checks.push({number,value,name,description,group,result})
 }
@@ -96,7 +101,7 @@ try {
     await page.locator(selector).first().waitFor()
     if(i===1){
       await page.locator('.assets-grid .asset-name').first().waitFor()
-      assert.equal(await page.locator('.assets-grid .asset-name').count(),192)
+      assert.equal(await page.locator('.assets-grid .asset-name').count(),samples.reduce((n,s)=>n+(s.verified?s.verified.assets.filter(a=>a.completed).length:3),0))
     }
   }
   await page.locator('.gallery-card').first().click()
@@ -145,7 +150,7 @@ try {
     await card.locator('summary').click()
     assert.ok((await card.innerText()).includes(sample.verified.script.slice(0,10)))
     await card.locator('figure img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())))
-    assert.equal(await card.locator('figure img').count(),4)
+    assert.equal(await card.locator('figure img').count(),1+sample.verified.assets.filter(a=>a.completed).length)
   }
   const verified=samples.find(s=>s.verified)
   if(verified){

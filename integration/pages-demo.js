@@ -1,21 +1,23 @@
 // Loaded only by the Pages build. No remote API or persistent credentials.
 (() => {
-  const key = 'huobao:pages:projects:v5:' + window.huobaoStyles.filter(s=>s.verified).map(s=>s.verified.run).join('-')
+  const key = 'huobao:pages:projects:v6:' + window.huobaoStyles.filter(s=>s.verified).map(s=>s.verified.run+'-'+s.verified.inventory.length+'-'+s.verified.assets.length).join('-')
   const samples = window.huobaoStyles
   const seed = (s, index) => {
     const v = s.verified
-    if(v){
-      const item = key => v.assets.find(a => a.role === key)
-      s = {...s,source:v.quote,script:v.script,who:item('character').name,
-        place:item('scene').name,prop:item('prop').name,appearance:'',
-        assetPrompts:Object.fromEntries(v.assets.map(a=>[a.role,a.prompt]))}
-    }
+    if(v)s={...s,source:v.quote,script:v.script||''}
     const id = index + 1
-    const date = new Date(Date.UTC(2026,11,31,8,0,-index)).toISOString()
+    const date = v?.started || new Date(Date.UTC(2026,11,31,8,0,-index)).toISOString()
     const image = role => v && role!=='cover' ? '/huobao/acceptance/results/'+s.value+'/'+role+'.webp' : '/huobao/styles/' + s.value + '-' + role + '.webp'
     const asset = (role, prompt) => ({
       id, drama_id:id, episode_id:id, created_at:date, image_url:image(role),
       final_prompt:s.assetPrompts?.[role] || s.prompt + ', ' + prompt
+    })
+    const entries=role=>v.inventory.filter(x=>x.role===role).map((x,i)=>{
+      const a=v.assets.find(a=>a.role===role&&a.name===x.name&&a.completed)
+      const common={id:id*1000+i+1,drama_id:id,episode_id:id,created_at:date,image_url:a?image(role):'',final_prompt:a?.prompt||x.prompt||''}
+      if(role==='character')return {...common,name:x.name,appearance:x.detail||'',role:i?'配角':'主角',stylings:[]}
+      if(role==='scene')return {...common,location:x.name,prompt:x.detail||''}
+      return {...common,name:x.name,description:x.detail||''}
     })
     return {
       id, title:(v?'原文实测 · ':'风格样片 · ') + s.name, style:s.value, status:'draft', aspect_ratio:'16:9',
@@ -23,9 +25,9 @@
       episodes:[{ id, drama_id:id, episode_number:1, title:s.name, resolution:'720p',
         content:s.source, script_content:s.script, segment_duration_sec:10, duration:10,
         status:'draft', created_at:date, storyboards:[] }],
-      characters:[{...asset('character',s.appearance+'，单人全身，素色背景'), name:s.who,role:'主角',appearance:s.appearance,stylings:[]}],
-      scenes:[{...asset('scene',s.place+'，'+s.description+'，空镜'),location:s.place,prompt:s.description}],
-      props:[{...asset('prop',s.prop+'，单件，素色背景'),name:s.prop,description:s.prop}]
+      characters:v?entries('character'):[{...asset('character',s.appearance+'，单人全身，素色背景'), name:s.who,role:'主角',appearance:s.appearance,stylings:[]}],
+      scenes:v?entries('scene'):[{...asset('scene',s.place+'，'+s.description+'，空镜'),location:s.place,prompt:s.description}],
+      props:v?entries('prop'):[{...asset('prop',s.prop+'，单件，素色背景'),name:s.prop,description:s.prop}]
     }
   }
   const load = () => JSON.parse(sessionStorage.getItem(key) || 'null') ?? samples.map(seed)
@@ -44,7 +46,7 @@
     if (path === '/dramas' && method === 'GET') return reply({ items })
     if (path === '/assets' && method === 'GET') {
       const assets = items.flatMap(d => ['character','scene','prop'].flatMap(role =>
-        d[role+'s'].map(a => ({
+        d[role+'s'].filter(a=>a.image_url).map(a => ({
           id:role+'-'+a.id, type:'image', source_type:role, name:a.name || a.location,
           bound:true, drama_id:d.id, drama_title:d.title, episode_number:1, episode_id:a.episode_id,
           local_path:a.image_url, url:a.image_url, thumb_url:a.image_url, exists:true, missing:false, created_at:a.created_at

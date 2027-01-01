@@ -57,5 +57,9 @@
       "prompt": "Japanese TV anime style, clean cel shading with hard-edged shadow shapes, crisp uniform black line art, vivid saturated color palette, expressive large-eyed character design with on-model proportions, detailed hand-painted anime backgrounds, dramatic anime key lighting with screentone highlights, key-visual poster quality, consistent character design across shots, avoid 3D CGI look, avoid painterly soft blending, avoid watercolor texture, avoid photorealism, avoid thick western comic outlines, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一枚老式铜制怀表，圆形表壳约掌心大小，黄铜表面氧化发暗，边缘与表盖接缝处有细密划痕和磨损的包浆，局部泛出暗绿锈迹，表盖可弹开，盖面有浅浅的磨损纹路，表盘为米白色，罗马数字刻度，细长黑色指针，玻璃表蒙有细微划痕与一道斜向的浅裂纹，表顶带一个小巧的铜质表冠与圆环，环上系着一段褪色发灰的旧表链，链节略有变形，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节"
     }
   ],
-  "script": "## S01 | 外景 · 屋顶瓦砾堆 | 晴空正午\n\n蓝白硬边的晴空下，屋顶尽头堆着一片碎瓦。一个女孩独自坐在瓦砾堆最边缘，是这片屋顶上唯一的身影。她低头，指尖拨开碎瓦，露出一枚铜制怀表。\n\n女孩：（屏息）……还在走。\n\n她捧起怀表，表盖弹开，指针在阳光下轻轻颤动。她抬眼望向远处，握紧了表。"
+  "script": "## S01 | 外景 · 屋顶瓦砾堆 | 晴空正午\n\n蓝白硬边的晴空下，屋顶尽头堆着一片碎瓦。一个女孩独自坐在瓦砾堆最边缘，是这片屋顶上唯一的身影。她低头，指尖拨开碎瓦，露出一枚铜制怀表。\n\n女孩：（屏息）……还在走。\n\n她捧起怀表，表盖弹开，指针在阳光下轻轻颤动。她抬眼望向远处，握紧了表。",
+  "review": {
+    "status": "符合",
+    "note": "短发女孩保持清晰轮廓和硬边阴影。瓦砾与蓝天分层清楚，怀表的铜色高光偏细密，仍有手绘轮廓。"
+  }
 }
