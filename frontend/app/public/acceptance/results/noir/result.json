@@ -1,0 +1,25 @@
+{
+  "style": "noir",
+  "run": "53071606317",
+  "source": "欧·亨利《二十年后》",
+  "quote": "The man in the doorway struck a match and lit his cigar.",
+  "started": "2027-01-01T01:50:22.637Z",
+  "assets": [],
+  "complete": false,
+  "extracted": [
+    {
+      "role": "character",
+      "name": "风衣男人",
+      "detail": "成年男性，约三十五至四十五岁，身形高大挺拔，肩背宽阔。面部轮廓硬朗，下颌线清晰，鼻梁高挺，眉骨深，眼窝略陷；眼神沉静冷峻，垂眼时显得克制内敛，抬眼时目光锐利如刀，几乎不带笑意。唇线紧抿，神情寡淡，透出久经世事的沉稳与不易接近的疏离感。指节修长有力，皮肤上沾着雨水，动作从容不迫，举手投足间有一种不动声色的压迫感。整体气质阴郁、神秘、危险而克制。 · 雨夜巷口门廊下独自等候的神秘男人，低声自语「……来了」，似在等待某个即将出现的人。身份与来意不明，气场沉静而危险。",
+      "prompt": "black and white manga illustration, high-contrast monochrome ink work, dynamic hatching and cross-hatching shading, bold solid blacks with dramatic negative space, screentone gray gradation, expressive confident ink linework, cinematic noir lighting, professional manga page quality, consistent character design across shots, strictly no color, avoid grayscale blur smudging, avoid painterly soft edges, avoid photorealism, avoid 3D render look, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，四十岁上下的成年男性，身形高大挺拔、肩背宽阔，面部轮廓硬朗，下颌线清晰，鼻梁高挺，眉骨深，眼窝略陷，眼神沉静冷峻，唇线紧抿，神情寡淡，指节修长有力，头戴一顶深色宽檐礼帽，帽檐压得很低遮住半边脸，身穿深色长款风衣，衣领竖起，衣摆垂至小腿，内搭深色衬衫与深色长裤，脚穿深色皮鞋，衣料被雨水打湿泛着微光，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感"
+    },
+    {
+      "role": "scene",
+      "name": "巷口门廊",
+      "detail": "深夜",
+      "prompt": "black and white manga illustration, high-contrast monochrome ink work, dynamic hatching and cross-hatching shading, bold solid blacks with dramatic negative space, screentone gray gradation, expressive confident ink linework, cinematic noir lighting, professional manga page quality, consistent character design across shots, strictly no color, avoid grayscale blur smudging, avoid painterly soft edges, avoid photorealism, avoid 3D render look, 固定机位广角镜头，清晰的建立镜头，暴雨倾盆的深夜老巷巷口，年代感陈旧的老式门廊，深夜，前景（画面右下角被雨水打湿的旧砖墙转角与一截斜伸入画的檐角，檐角滴水成线），中景（巷口的老式门廊，木质门框与檐下立柱，门廊内空间逼仄，仅容一人站立，门廊地面湿滑积水，雨水在门槛前汇成细流），后景（巷子深处幽暗狭窄，两侧斑驳的旧砖墙与紧闭的木门向纵深延伸，尽头几乎全黑），出入口（门廊内侧一扇紧闭的旧木门，位于画面左侧，门框木料开裂、漆皮剥落），地面（青石板路面湿滑积水，水洼映出檐下冷白高光，砖缝间积着雨水），墙面（两侧旧砖墙斑驳剥落，砖色深浅不一，墙根泛着潮湿的深色水渍），门廊立柱与木门框固定在画面左侧，檐下滴水线沿檐口排开，巷子纵深向画面右后方延伸，空间结构连续、自洽，门廊内强逆光作为主光源，将密集雨丝切成一道道白线，巷子深处几乎全黑，仅门廊边缘有冷白高光，高对比、暗部压死，冷调黑白，空气湿冷、氛围压抑肃杀，画面中没有任何人物，空场景，电影质感"
+    }
+  ],
+  "script": "## S01 | 外景 · 雨夜巷口门廊 | 深夜\n\n纯黑白画面。暴雨倾盆，交叉排线压出浓重的夜色，门廊的强逆光把雨丝切成一道道白线。\n\n门廊下只站着一个人：一个穿长风衣的男人，帽檐压得很低，半边脸埋在阴影里。他垂眼，从口袋里摸出一盒火柴。\n\n他抽出一根，在门框上用力一划——火柴头擦出一点白亮的光，照亮他半张脸和指节上的雨水。\n\n他抬手，把火凑近唇边的雪茄，深深吸了一口。雪茄头亮起一点红光，随即被雨夜的逆光吞没。\n\n男人：（低声，几乎被雨声盖过）……来了。\n\n他抬眼望向巷子深处，火光在他瞳孔里一闪，熄灭。",
+  "failure": "extract-prop / expected-one-got-0"
+}
