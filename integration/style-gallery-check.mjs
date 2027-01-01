@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
+import { setTimeout as sleep } from 'node:timers/promises'
 import sharp from '../backend/node_modules/sharp/lib/index.js'
 
 export async function checkStyleGallery(page, base) {
@@ -55,13 +56,16 @@ export async function checkStyleGallery(page, base) {
     const res=await response
     assert.ok(res.ok())
     const taskId=(await res.json()).data.image_generation_id
-    await page.waitForFunction(async(id)=>{
-      const response=await fetch('/api/v1/tasks/'+id)
-      const {data}=await response.json()
-      return data?.status==='completed'||data?.status==='failed'
-    },taskId)
-    const {data:task}=await (await page.request.get(base+'/api/v1/tasks/'+taskId)).json()
-    assert.equal(task.status,'completed',String(task.errorMsg||''))
+    let task
+    const deadline=Date.now()+20_000
+    do {
+      const response=await page.request.get(base+'/api/v1/tasks/'+taskId)
+      assert.ok(response.ok())
+      task=(await response.json()).data
+      if(task?.status==='completed'||task?.status==='failed')break
+      await sleep(200)
+    }while(Date.now()<deadline)
+    assert.equal(task.status,'completed',String(task.errorMsg||task.error_msg||''))
     assert.ok(task.prompt.startsWith(style.prompt+', '+subject))
     const img=card.locator('img').first()
     await img.waitFor()

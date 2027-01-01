@@ -860,6 +860,7 @@ async function handleImageComplete(
 
   const params = parseTaskParams(record.params)
   const cost = await estimateTaskFiremuxCost('image', record.configBaseUrl, record.model, params, meta)
+  await writeBackImageAssets(record, localPath)
   await db.update(schema.sysTask)
     .set({
       resultUrl: imageUrl,
@@ -880,8 +881,6 @@ async function handleImageComplete(
     localPath,
     ...(cost ? { costUsd: cost.cost_usd, costCny: cost.cost_cny } : {}),
   })
-
-  await writeBackImageAssets(record, localPath)
 }
 
 async function handleImageCompleteBase64(
@@ -901,6 +900,7 @@ async function handleImageCompleteBase64(
 
   const params = parseTaskParams(record.params)
   const cost = await estimateTaskFiremuxCost('image', record.configBaseUrl, record.model, params, meta)
+  await writeBackImageAssets(record, localPath)
   await db.update(schema.sysTask)
     .set({
       localPath,
@@ -921,8 +921,6 @@ async function handleImageCompleteBase64(
     localPath,
     ...(cost ? { costUsd: cost.cost_usd, costCny: cost.cost_cny } : {}),
   })
-
-  await writeBackImageAssets(record, localPath)
 }
 
 // 图片完成后回写业务表：分镜(按 frameType)、角色造型卡、角色默认形象、场景、道具
