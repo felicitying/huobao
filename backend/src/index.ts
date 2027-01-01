@@ -105,7 +105,7 @@ console.log(`🚀 Huobao Drama TS server on http://localhost:${port}`)
 
 await resumeInterruptedTasks()
 
-const server = serve({ fetch: app.fetch, port })
+const server = serve({ fetch: app.fetch, port, ...(process.env.HUOBAO_LOOPBACK === '1' ? { hostname: '127.0.0.1' } : {}) })
 // Node.js http.Server 默认 requestTimeout = 300s，会强断超长 SSE 流（如长剧本多批分镜拆分）
 if ('requestTimeout' in server) {
   ;(server as { requestTimeout: number }).requestTimeout = 0
