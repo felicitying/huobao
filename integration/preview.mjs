@@ -11,6 +11,7 @@ const preview = html.replace('<head>', `<head><script src="/huobao/pages-demo.js
 <style>
 #preview-note{position:fixed;bottom:0;left:0;right:0;text-align:center;background:#17233b;color:#fff;padding:9px;font:13px/1.5 system-ui;z-index:9999;pointer-events:none}
 body:has(.create-dialog) #preview-note,body .config-banner{display:none!important}
+#preview-note a{pointer-events:auto;color:#ade0ff;font-weight:700;margin-left:12px}
 body .content{padding-bottom:70px}
 </style>`).replaceAll('href="/favicon.png','href="/huobao/favicon.png')
 const catalog = {}
@@ -33,6 +34,30 @@ for (const lang of ['zh','en','ko','ja']) {
 }
 const samples = JSON.parse(await readFile('frontend/app/style-samples.json','utf8'))
 assert.equal(samples.length,64)
+const readings = JSON.parse(await readFile(root + '/acceptance/readings.json','utf8'))
+const checks = []
+for (const sample of samples) {
+  const {number,value,name,description,group} = sample
+  const source = readings.sources[readings.cases[value]]
+  assert.ok(source?.quote && source.url.startsWith('https://'))
+  let result = null
+  try {
+    const dir = root+'/acceptance/results/'+value
+    result = JSON.parse(await readFile(dir+'/result.json','utf8'))
+    assert.equal(result.style,value)
+    assert.equal(result.quote,source.quote)
+    if(result.complete) {
+      assert.equal(result.assets.length,3)
+      for(const role of ['character','scene','prop']){
+        assert.ok(result.assets.find(a=>a.role===role)?.completed)
+        assert.ok((await readFile(dir+'/'+role+'.webp')).length>0)
+      }
+      sample.verified = result
+    }
+  } catch(e) { if(e.code!=='ENOENT'||result) throw e }
+  checks.push({number,value,name,description,group,result})
+}
+await writeFile(root + '/acceptance/catalog.json',JSON.stringify(checks))
 await writeFile(root + '/pages-demo.js', 'window.huobaoStyles=' + JSON.stringify(samples) + ';\nwindow.huobaoCatalog=' + JSON.stringify(catalog) + ';\n' + await readFile('integration/pages-demo.js','utf8'))
 for (const file of ['index.html','404.html','200.html']) await writeFile(root + '/' + file, preview)
 const types = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.svg':'image/svg+xml' }
@@ -77,6 +102,8 @@ try {
   await page.locator('.gallery-card').first().click()
   await page.locator('.page-tabs .tab-btn').nth(1).click()
   await page.locator('.asset-card img, .character-asset-card img').first().waitFor()
+  const prompt = await page.locator('.asset-final-prompt').first().getAttribute('title')
+  assert.ok(prompt?.length>20)
   await page.locator('.page-tabs .tab-btn').first().click()
   await page.locator('.ep-card').first().click()
   await page.locator('.studio').waitFor()
@@ -104,6 +131,13 @@ try {
   await page.locator('.hero img').evaluate(el=>el.decode())
   assert.ok(await page.locator('.create-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
   if(process.env.MOBILE_SCREENSHOT) await page.screenshot({path:process.env.MOBILE_SCREENSHOT})
+  await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/acceptance/index.html')
+  await page.locator('article').first().waitFor()
+  assert.equal(await page.locator('article').count(),64)
+  await page.locator('#q').fill('武松')
+  assert.equal(await page.locator('article').count(),4)
+  await page.locator('figure button').first().click()
+  await page.locator('dialog img').evaluate(img=>img.decode())
   assert.deepEqual(calls, [])
   console.log('PASS: Pages preview, isolated data and deep link reload')
 } finally {

@@ -791,9 +791,9 @@ const materials = computed(() => {
   const d = drama.value
   if (!d) return []
   const list = []
-  for (const c of d.characters || []) list.push({ ...c, kind: t('common.role'), kindKey: 'character' })
-  for (const s of d.scenes || []) list.push({ ...s, kind: t('common.scene'), kindKey: 'scene' })
-  for (const p of d.props || []) list.push({ ...p, kind: t('common.prop'), kindKey: 'prop' })
+  for (const c of d.characters || []) list.push({ ...c, finalPrompt: c.final_prompt ?? c.finalPrompt, kind: t('common.role'), kindKey: 'character' })
+  for (const s of d.scenes || []) list.push({ ...s, finalPrompt: s.final_prompt ?? s.finalPrompt, kind: t('common.scene'), kindKey: 'scene' })
+  for (const p of d.props || []) list.push({ ...p, finalPrompt: p.final_prompt ?? p.finalPrompt, kind: t('common.prop'), kindKey: 'prop' })
   return list.sort((a, b) => (KIND_ORDER[a.kindKey] - KIND_ORDER[b.kindKey]) || (a.id - b.id))
 })
 const visibleAssets = computed(() =>

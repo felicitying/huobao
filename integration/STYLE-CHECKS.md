@@ -22,3 +22,21 @@ node integration/style-flow.mjs
 ```
 
 可选环境变量 CHROME_PATH 指向本地浏览器，STYLE_LIMIT 限定项目数。回放使用本机 15692 端口，不需要真实密钥。
+
+## 现场出图记录
+
+3D 漫剧另做了一组现场测试。火宝排队提交陆恒、临崖藏书阁和金龙钮青玉印三项任务，取出项目实际发送的提示词和同一张参考封面，手动转交本次会话的 ChatGPT 生图工具。三张新图分别通过本机适配服务回传，项目完成入库和素材库回显。文字和提取步骤仍使用脚本回放，未调用用户的商业服务。线上展示使用三张任务原图转换的 WebP。
+
+- [任务时间、实际请求和返回尺寸](3d-session.json)
+- [素材库回显截图](3d-assets.png)
+- [角色四视图](../frontend/app/public/styles/3d-character.webp) · [藏书阁](../frontend/app/public/styles/3d-scene.webp) · [青玉印](../frontend/app/public/styles/3d-prop.webp)
+
+## 云端原文验收
+
+[对照页](https://felicitying.github.io/huobao/acceptance/)与[原文及出处](../frontend/app/public/acceptance/readings.json)独立于回放记录。相同的原文可以用于对比不同画风。题材提示仅供人工核对，不写入提取结果。文字模型只看到原文、改编约束和风格描述。
+
+在 GitHub 仓库的 Actions Secrets 中分别保存 HUOBAO_TEXT 和 HUOBAO_IMAGE。每个值是一个 JSON 对象，含 provider、base_url、model、api_key。只在仓库 Secrets 或自己的本机设置中填写密钥，切勿提交到代码、日志或讨论区。
+
+从主分支手动运行 Style acceptance。check 只验证选择器与建项目，pilot 使用付费服务试拍首组，batch 仅在首组完成后运行剩余项目。每个项目最多提交角色、场景、道具各一项。任务中断后请先核对服务商记录与仓库已保存的结果。部分出图会停止自动重试，以免重复付费。
+
+应用的生产构建在 GitHub 托管运行器临时启动，数据库只用于本次测试。工作流只保存可公开的结果 JSON 与重新编码的图片。素材保存后，在主分支运行 Full stack and Pages 更新展示。完成出图的项目在启动台标为「原文实测」，未完成的仍显示原有样片。风格符合度需要查看图片后另行记录。

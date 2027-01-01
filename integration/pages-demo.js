@@ -1,17 +1,24 @@
 // Loaded only by the Pages build. No remote API or persistent credentials.
 (() => {
-  const key = 'huobao:pages:projects:v3'
+  const key = 'huobao:pages:projects:v5:' + window.huobaoStyles.filter(s=>s.verified).map(s=>s.verified.run).join('-')
   const samples = window.huobaoStyles
   const seed = (s, index) => {
+    const v = s.verified
+    if(v){
+      const item = key => v.assets.find(a => a.role === key)
+      s = {...s,source:v.quote,script:v.script,who:item('character').name,
+        place:item('scene').name,prop:item('prop').name,appearance:'',
+        assetPrompts:Object.fromEntries(v.assets.map(a=>[a.role,a.prompt]))}
+    }
     const id = index + 1
     const date = new Date(Date.UTC(2026,11,31,8,0,-index)).toISOString()
-    const image = role => '/huobao/styles/' + s.value + '-' + role + '.webp'
+    const image = role => v && role!=='cover' ? '/huobao/acceptance/results/'+s.value+'/'+role+'.webp' : '/huobao/styles/' + s.value + '-' + role + '.webp'
     const asset = (role, prompt) => ({
       id, drama_id:id, episode_id:id, created_at:date, image_url:image(role),
-      final_prompt:s.prompt + ', ' + prompt
+      final_prompt:s.assetPrompts?.[role] || s.prompt + ', ' + prompt
     })
     return {
-      id, title:'风格试拍 · ' + s.name, style:s.value, status:'draft', aspect_ratio:'16:9',
+      id, title:(v?'原文实测 · ':'风格样片 · ') + s.name, style:s.value, status:'draft', aspect_ratio:'16:9',
       thumbnail:image('cover'), created_at:date, updated_at:date,
       episodes:[{ id, drama_id:id, episode_number:1, title:s.name, resolution:'720p',
         content:s.source, script_content:s.script, segment_duration_sec:10, duration:10,
@@ -131,7 +138,12 @@
     new MutationObserver(disableKeys).observe(document.body,{childList:true,subtree:true})
     const note = document.createElement('aside')
     note.id = 'preview-note'
-    note.textContent = '风格样片 · 64 组原创测试，图片为预生成参考。修改仅存于此标签页，在线演示不接收密钥。'
+    const count=samples.filter(s=>s.verified).length
+    note.textContent = '原文实测 '+count+'/64 · 其余为样片。修改仅保存在此标签页，请勿输入密钥。'
+    const checks=document.createElement('a')
+    checks.textContent='查看云端验收 ↗'
+    checks.href='/huobao/acceptance/'
+    note.append(checks)
     document.body.append(note)
   })
 })()

@@ -31,6 +31,7 @@
         </template>
         <h3>{{selected.name}}</h3>
         <p>{{selected.description}}</p>
+        <p v-if="sample?.assetPrompts">本组按火宝任务请求现场出图，由 ChatGPT 转接生成。</p>
         <details v-if="sample"><summary>查看测试原文与提取结果</summary>
           <p>{{sample.source}}</p><p>{{sample.script}}</p>
           <p>{{sample.who}} · {{sample.place}} · {{sample.prop}}</p>
@@ -91,5 +92,5 @@ summary{cursor:pointer;color:var(--accent-text)}
 .zoom{position:fixed;inset:0;background:#090c10ed;z-index:1100;display:grid;place-items:center}
 .zoom img{width:min(90vw,1040px);height:82vh;object-fit:contain}
 .zoom button{position:absolute;right:3%;top:3%;color:white}
-@media(max-width:760px){.layout{grid-template-columns:1fr;height:auto}.grid{height:225px}.inspector{overflow:visible}.picker-top input{width:100%}}
+@media(max-width:760px){.layout{grid-template-columns:1fr;height:auto}.grid{max-height:225px;height:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.inspector{overflow:visible}.picker-top input{width:100%}}
 </style>
