@@ -37,7 +37,7 @@ jobs:
         run: |
           echo "Text configured $HAS_TEXT, image configured $HAS_IMAGE"
           mode=${MODE:-$(node -p 'require("./integration/acceptance-request.json").mode')}
-          case "$mode" in check|pilot|batch) ;; *) exit 1 ;; esac
+          case "$mode" in check|pilot|batch|repair) ;; *) exit 1 ;; esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           if [ "$mode" != check ]; then
             test "$HAS_TEXT" = true && test "$HAS_IMAGE" = true || exit 1
@@ -57,7 +57,7 @@ jobs:
         run: node integration/cloud-styles.mjs
       - name: Rewrite, extract and generate through the configured providers
         id: live
-        if: steps.plan.outputs.mode == 'pilot' || steps.plan.outputs.mode == 'batch'
+        if: steps.plan.outputs.mode == 'pilot' || steps.plan.outputs.mode == 'batch' || steps.plan.outputs.mode == 'repair'
         timeout-minutes: 325
         env:
           STYLE_MODE: ${{ steps.plan.outputs.mode }}

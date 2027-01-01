@@ -105,12 +105,11 @@ async function run(page,s){
   const source=sources[cases[s.value]]
   const dir=join(out,s.value)
   const existing=join(history,s.value,'result.json')
-  if(await found(existing)){
-    const prev=await load(existing)
-    // A failed or interrupted paid submission needs explicit reconciliation.
-    console.log('SKIP',s.value,prev.complete?'complete':'partial')
-    return
-  }
+  const prev=await found(existing)?await load(existing):null
+  if(mode==='repair'){
+    if(!prev||prev.complete||!prev.script||prev.assets.some(a=>a.completed)||!prev.failure)return
+    ensure(prev.quote===source.quote,'source-changed')
+  }else if(prev)return
   const drama_id=await create(page,s)
   stage='source'
   const ep=await api('/episodes',{drama_id,title:source.title,segment_duration_sec:10})
@@ -124,7 +123,10 @@ async function run(page,s){
   active={dir,row}
   stage='rewrite'
   const message='先读取本集原文，改写为10秒中文独幕短剧并调用 save_script 保存。只要一名可见角色、一个具体地点、一件会触发转折且需要特写的关键道具，明确写出名称。只写一个人物的动作，不能加路人、群众或第二个声音。必须给唯一关键道具独立特写，写出其外形和一个被发现的异常细节，并让这个细节直接改变主人公的下一步行动。不要写其他手持物。保留原文核心动作与因果，外文译成中文。可按题材改编时代和地点，勿另增角色、闪回或分镜。题材：'+s.name+'。视觉基调：'+s.description+'。'
-  await api('/agent/script_rewriter/chat',{drama_id,episode_id:ep.id,message})
+  if(prev){
+    row.previous=[...(prev.previous||[]),{run:prev.run,failure:prev.failure,assets:prev.assets,extracted:prev.extracted}]
+    await api(path,{script_content:prev.script},'PUT')
+  }else await api('/agent/script_rewriter/chat',{drama_id,episode_id:ep.id,message})
   row.script=clean((await episode()).script_content)
   await save(dir,row)
   const items=[]
@@ -149,7 +151,10 @@ async function run(page,s){
   }
   row.inventoryComplete=true
   await save(dir,row)
-  const selected=items.find(x=>x.lead)||items.find(x=>x.role==='character')||items[0]
+  // A prior request without an image may have been charged. Never submit that role again.
+  const used=new Set(row.previous?.flatMap(p=>p.assets.map(a=>a.role))||[])
+  const available=items.filter(x=>!used.has(x.role))
+  const selected=available.find(x=>x.lead)||available.find(x=>x.role==='character')||available[0]
   ensure(selected,'no-asset')
   for(const {role,name,entity,extracted} of [selected]){
     stage='prompt-'+role
@@ -205,7 +210,7 @@ async function run(page,s){
   console.log('SAVED',s.value)
 }
 try{
-  ensure(['check','pilot','batch'].includes(mode),'mode')
+  ensure(['check','pilot','batch','repair'].includes(mode),'mode')
   if(mode!=='check')configs.push(config('text'),config('image'))
   delete process.env.HUOBAO_TEXT
   delete process.env.HUOBAO_IMAGE
@@ -221,7 +226,8 @@ try{
     }
     const part=Number(process.env.STYLE_PART||0)
     ensure(Number.isInteger(part)&&part>=0&&part<21,'part')
-    const batch=mode==='pilot'?list.slice(0,1):list.slice(1+part*3,4+part*3)
+    const requested=mode==='repair'?(await load('integration/recheck.json')).styles:[]
+    const batch=mode==='repair'?list.filter(s=>requested.includes(s.value)):mode==='pilot'?list.slice(0,1):list.slice(1+part*3,4+part*3)
     for(const s of batch){
       reason='unexpected'
       console.log('START',s.value)
