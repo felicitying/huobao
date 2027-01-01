@@ -1,0 +1,24 @@
+name: Style acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'integration/acceptance-request.json'
+permissions:
+  contents: read
+concurrency:
+  group: style-acceptance
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check configuration presence only
+        env:
+          HAS_TEXT: ${{ secrets.HUOBAO_TEXT != '' }}
+          HAS_IMAGE: ${{ secrets.HUOBAO_IMAGE != '' }}
+        run: |
+          echo "Text configured $HAS_TEXT, image configured $HAS_IMAGE"
+          test "$HAS_TEXT" = true && test "$HAS_IMAGE" = true
