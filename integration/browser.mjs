@@ -33,6 +33,24 @@ try {
   assert.ok(!list.data.items.some(item => item.id === data.id))
   await page.reload()
   await page.locator('.empty-title').waitFor()
+  const sync=async()=>{
+    const response=page.waitForResponse(r=>r.url()===base+'/api/v1/dramas/import-acceptance')
+    await page.getByRole('button',{name:'导入云端实测项目'}).click()
+    return (await (await response).json()).data
+  }
+  const first=await sync()
+  assert.ok(first.created>0 && first.images>0)
+  await page.locator('.project-name',{hasText:'原文实测'}).first().waitFor()
+  assert.equal((await sync()).created,0)
+  await page.reload()
+  const pilot=page.locator('.gallery-card',{hasText:'3D 漫剧'}).first()
+  await pilot.click()
+  await page.locator('.page-tabs .tab-btn').nth(1).click()
+  const imgs=page.locator('.asset-card img, .character-asset-card img')
+  await imgs.first().waitFor()
+  await imgs.evaluateAll(images=>Promise.all(images.map(i=>i.decode())))
+  assert.equal(await imgs.count(),3)
+  console.log('PASS: import and re-import',first)
   console.log('PASS: browser create → Hono → SQLite → rename → refresh → list → soft delete')
 } catch (err) {
   console.error(page.url(), (await page.locator('body').innerText()).slice(0, 400))

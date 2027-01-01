@@ -5,7 +5,13 @@ import { success, badRequest, notFound, created, now } from '../utils/response.j
 import { toSnakeCase, toSnakeCaseArray } from '../utils/transform.js'
 import { serializeCharactersWithStylings } from '../services/character-stylings.js'
 
+import { importAcceptance } from '../services/import-acceptance.js'
 const app = new Hono()
+
+app.post('/import-acceptance', c => {
+  try { return success(c, importAcceptance()) }
+  catch { return badRequest(c,'导入失败，未更改项目。请检查实测文件和存储权限。') }
+})
 
 // GET /dramas - List dramas
 app.get('/', async (c) => {

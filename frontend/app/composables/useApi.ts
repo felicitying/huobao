@@ -36,6 +36,7 @@ export const api = {
 }
 
 export const dramaAPI = {
+  importAcceptance: () => api.post('/dramas/import-acceptance', {}),
   async list() {
     // Search and sorting on the launcher cover all projects, including older samples.
     type Page = { items: any[]; pagination?: { total_pages: number } }

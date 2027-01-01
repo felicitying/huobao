@@ -9,6 +9,7 @@
         </div>
 
         <div class="head-actions">
+          <button v-if="canImport" class="btn btn-ghost" :disabled="importing" title="仅导入尚未导入的实测项目，不覆盖本地修改，不调用模型" @click="importCloud">{{ importing ? '导入中…' : '导入云端实测项目' }}</button>
           <button class="btn btn-icon btn-ghost tour-help-btn" :title="t('tour.helpTitle')" @click="startTour('index', INDEX_TOUR, t)">
             <CircleHelp :size="16" :stroke-width="1.8" />
           </button>
@@ -352,6 +353,18 @@ const filteredDramas = computed(() => {
     return new Date(b.updated_at || b.updatedAt || 0).getTime() - new Date(a.updated_at || a.updatedAt || 0).getTime()
   })
 })
+
+const canImport=import.meta.client && !('huobaoStyles' in window)
+const importing=ref(false)
+async function importCloud(){
+  if(importing.value)return
+  importing.value=true
+  try{
+    const result=await dramaAPI.importAcceptance()
+    toast.success('新增 '+result.created+' 个项目、'+result.assets+' 项资产、'+result.images+' 张图片，跳过已有项目 '+result.skipped+' 个')
+    await load()
+  }catch(e){toastError(e)}finally{importing.value=false}
+}
 
 async function load() {
   loading.value = true
