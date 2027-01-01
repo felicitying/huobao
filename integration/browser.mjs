@@ -2,7 +2,7 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 
 const base = 'http://127.0.0.1:15679'
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'})
 const page = await browser.newPage({ locale: 'zh-CN' })
 page.setDefaultTimeout(15000)
 page.on('pageerror', e => console.error(e.message))
@@ -48,6 +48,7 @@ try {
   await page.locator('.page-tabs .tab-btn').nth(1).click()
   const imgs=page.locator('.asset-card img, .character-asset-card img')
   await imgs.first().waitFor()
+  await page.waitForFunction(()=>[...document.querySelectorAll('.asset-card img,.character-asset-card img')].filter(i=>i.naturalWidth>0).length===3)
   await imgs.evaluateAll(images=>Promise.all(images.map(i=>i.decode())))
   assert.equal(await imgs.count(),3)
   console.log('PASS: import and re-import',first)
