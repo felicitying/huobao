@@ -57,5 +57,9 @@
       "prompt": "Western graphic-novel comic book style, bold confident black ink outlines, halftone dot shading and screentone gradients, dynamic saturated colors with dramatic contrast, dramatic spotlight lighting, flat graphic print look, sharp inking details, dynamic cinematic composition, consistent character design across shots, avoid painterly soft blending, avoid watercolor washes, avoid photorealistic rendering, avoid 3D CGI look, avoid anime cel shading, 单品产品图，标准产品摄影视角，一面黑色布质海盗旗，旗面正中印着白色骷髅与交叉骨图案，旗布边缘有磨损与撕裂的毛边，布面被海风扯得笔直展开，颜色略显陈旧、布纹与褪色痕迹清晰可见，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节"
     }
   ],
-  "script": "## S01 | 外景 · 海盗船桅顶 | 黄昏\n\n厚黑墨线勾出的桅杆直插橙红天幕，半调网点铺满云层，青色的海面在下方翻涌。\n\n桅顶横桁上，一面黑旗被风扯得笔直——旗面正中，白色骷髅与交叉骨清晰可辨。\n\n独眼船长仰头，独眼死死盯住那面旗，喉结滚动。\n\n独眼船长：（低声，咬牙）骷髅旗……升起来了。\n\n他猛地攥紧拳头，指节发白，转身朝甲板方向大步走去。\n\n独眼船长：（嘶哑）全船听令——我们被盯上了。"
+  "script": "## S01 | 外景 · 海盗船桅顶 | 黄昏\n\n厚黑墨线勾出的桅杆直插橙红天幕，半调网点铺满云层，青色的海面在下方翻涌。\n\n桅顶横桁上，一面黑旗被风扯得笔直——旗面正中，白色骷髅与交叉骨清晰可辨。\n\n独眼船长仰头，独眼死死盯住那面旗，喉结滚动。\n\n独眼船长：（低声，咬牙）骷髅旗……升起来了。\n\n他猛地攥紧拳头，指节发白，转身朝甲板方向大步走去。\n\n独眼船长：（嘶哑）全船听令——我们被盯上了。",
+  "review": {
+    "status": "符合",
+    "note": "船长与封面共用粗黑轮廓与半调网点。桅杆仰视透视有力，青色海面和橙色天空呼应封面。骷髅旗的破边、布纹保留漫画线条。"
+  }
 }
