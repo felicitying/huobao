@@ -635,7 +635,25 @@
           </label>
           <label class="field">
             <span class="field-label">API Key</span>
-            <input v-model="cfgForm.api_key" class="input" type="password" :placeholder="cfgForm.api_key_masked ? `${cfgForm.api_key_masked} (留空保持原密钥)` : 'sk-...'" />
+            <div class="input-affix">
+              <input
+                v-model="cfgForm.api_key"
+                class="input"
+                :type="cfgKeyVisible ? 'text' : 'password'"
+                :placeholder="cfgForm.api_key_masked ? `${cfgForm.api_key_masked} (留空保持原密钥)` : 'sk-...'"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                class="affix-toggle"
+                :title="cfgKeyVisible ? t('settings.cfg.hideKey') : t('settings.cfg.viewKey')"
+                @click="cfgKeyVisible = !cfgKeyVisible"
+              >
+                <EyeOff v-if="cfgKeyVisible" :size="16" />
+                <Eye v-else :size="16" />
+              </button>
+            </div>
           </label>
           <label class="field"><span class="field-label">Base URL</span><input v-model="cfgForm.base_url" class="input" placeholder="https://..." @input="cfgTouched.base_url = true" /></label>
           <div class="field">
@@ -841,7 +859,7 @@
 </template>
 
 <script setup>
-import { Plus, Pencil, Trash2, FileText, ChevronDown, Check, Loader2, Bot, Cpu, Sparkles, Palette, ExternalLink, Star, HardDrive, Database, RefreshCw, Download, Languages, SunMoon, X } from 'lucide-vue-next'
+import { Plus, Pencil, Trash2, FileText, ChevronDown, Check, Loader2, Bot, Cpu, Sparkles, Palette, ExternalLink, Star, HardDrive, Database, RefreshCw, Download, Languages, SunMoon, X, Eye, EyeOff } from 'lucide-vue-next'
 import BaseSelect from '~/components/BaseSelect.vue'
 import StorageGcCard from '~/components/StorageGcCard.vue'
 import MediaRelayCard from '~/components/MediaRelayCard.vue'
@@ -888,6 +906,7 @@ const cfgDialog = ref(false)
 const cfgEditId = ref(null)
 const cfgTesting = ref(false)
 const cfgTestResult = ref(null)
+const cfgKeyVisible = ref(false)
 const huobaoApiKey = ref('')
 const huobaoSaving = ref(false)
 // 火宝节点选择：默认跟随界面语言（中文→国内 .cn，其他→国外 .com），加载已有配置时自动对齐当前节点；用户手动切换后生效
@@ -1306,6 +1325,7 @@ function startAddCfg(t) {
   Object.assign(cfgTouched, { name: false, base_url: false, models: false })
   const firstPreset = presetsByType(t)[0]
   if (firstPreset) applyProviderPreset(t, firstPreset.provider)
+  cfgKeyVisible.value = false
   cfgDialog.value = true
 }
 function startEditCfg(c) {
@@ -1317,7 +1337,7 @@ function startEditCfg(c) {
     provider: c.provider || '',
     protocol: isCustom ? (c.protocol || '') : '',
     is_custom: isCustom,
-    api_key: '',
+    api_key: c.api_key || '',
     api_key_masked: c.api_key_masked || '',
     base_url: c.base_url || '',
     models: Array.isArray(c.model) ? [...c.model] : String(c.model || '').split(',').map(s => s.trim()).filter(Boolean),
@@ -1336,6 +1356,7 @@ function startEditCfg(c) {
     providerPresets,
   )
   Object.assign(cfgTouched, computeTouchedFromPrefill(cfgForm, prefill))
+  cfgKeyVisible.value = false
   cfgDialog.value = true
 }
 async function testCfgPayload(payload) {
@@ -2587,6 +2608,15 @@ onBeforeUnmount(stopUsagePoll)
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-label { font-size: 12.5px; font-weight: 600; color: var(--text-1); }
 .field-hint { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+.input-affix { position: relative; display: flex; align-items: center; }
+.input-affix .input { padding-right: 40px; }
+.affix-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  z-index: 1; display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border: none; background: transparent;
+  color: var(--text-3); cursor: pointer; border-radius: 6px;
+}
+.affix-toggle:hover { color: var(--text-1); background: rgba(128, 128, 128, 0.14); }
 .required { color: var(--error); }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 

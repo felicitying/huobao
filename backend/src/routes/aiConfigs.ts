@@ -170,12 +170,12 @@ function resolveSaveProtocol(
   return { protocol, builtin: false }
 }
 
-/** 把 settings JSON 中的扩展字段透出为顶层字段，并对 api_key 执行全链路脱敏 */
+/** 把 settings JSON 中的扩展字段透出为顶层字段；api_key 回传明文供编辑弹窗回填，同时保留掩码用于列表核对 */
 function withParsedFields(r: any) {
   const hasApiKey = Boolean(String(r.apiKey || '').trim())
   return {
     ...toSnakeCase(r),
-    api_key: '',
+    api_key: r.apiKey || '',
     has_api_key: hasApiKey,
     api_key_masked: maskApiKey(r.apiKey),
     is_firemux: isFiremuxBaseUrl(r.baseUrl),

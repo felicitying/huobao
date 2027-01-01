@@ -431,6 +431,8 @@
       "providerPlaceholder": "제공업체 선택",
       "priority": "우선순위",
       "priorityHint": "숫자가 클수록 우선입니다. 워크벤치는 같은 유형의 활성 설정 중 우선순위가 가장 높은 것을 사용합니다.",
+      "viewKey": "키 보기",
+      "hideKey": "키 숨기기",
       "models": "모델",
       "modelsHint": "첫 번째 항목이 기본 모델입니다. 태그 클릭 시 맨 앞으로 이동하며, 쉼표/줄바꿈 일괄 붙여넣기를 지원합니다",
       "modelPlaceholder": "모델 이름 입력 후 Enter로 추가",

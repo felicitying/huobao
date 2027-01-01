@@ -431,6 +431,8 @@
       "providerPlaceholder": "プロバイダーを選択",
       "priority": "優先度",
       "priorityHint": "数値が大きいほど優先。ワークベンチは同タイプの有効設定のうち優先度が最も高いものを使います。",
+      "viewKey": "キーを表示",
+      "hideKey": "キーを隠す",
       "models": "モデル",
       "modelsHint": "先頭がデフォルトモデルです。タグをクリックで先頭に移動。カンマ/改行区切りの一括貼り付けに対応",
       "modelPlaceholder": "モデル名を入力してEnterで追加",
