@@ -46,12 +46,14 @@ function writeStatic(rel: string, content: Buffer | string = png) {
 
 const server = http.createServer((req, res) => {
   const url = req.url || ''
-  if (req.method === 'POST' && url.startsWith('/v1/images/generations')) {
-    let body = ''
-    req.on('data', chunk => { body += chunk })
-    req.on('end', () => {
-      let prompt = ''
-      try { prompt = JSON.parse(body || '{}').prompt || '' } catch {}
+  if (req.method === 'POST' && ['/v1/images/generations','/v1/images/edits'].includes(url)) {
+    const chunks: Buffer[] = []
+    req.on('data', chunk => chunks.push(chunk))
+    req.on('end', async () => {
+      const body = Buffer.concat(chunks)
+      const prompt = url.endsWith('/edits')
+        ? String((await new Response(body, { headers: { 'content-type': req.headers['content-type']! } }).formData()).get('prompt'))
+        : JSON.parse(body.toString()).prompt
       const imagePath = prompt.includes('broken') ? '/broken.png' : '/flaky-image.png'
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({ data: [{ url: `${base}${imagePath}` }] }))

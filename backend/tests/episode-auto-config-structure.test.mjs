@@ -18,7 +18,7 @@ test('POST /episodes auto-locks configs when not provided', () => {
   assert.match(ai, /export async function getActiveConfigId/)
   // 找不到启用配置时给可操作的错误提示
   assert.match(route, /未找到启用的图片生成配置/)
-  assert.match(route, /未找到启用的视频生成配置/)
+  assert.doesNotMatch(route, /if \(!videoConfigId\) return badRequest/)
 })
 
 test('POST /episodes still honors explicit config ids when caller passes them', () => {

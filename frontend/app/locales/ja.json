@@ -59,7 +59,7 @@
       "assets": "アセット管理"
     },
     "banner": {
-      "missing": "{types}モデルが未設定のため、AI 機能は使用できません",
+      "missing": "{types}モデルが未設定のため、関連する生成機能は使用できません",
       "goSettings": "設定へ"
     },
     "theme": {

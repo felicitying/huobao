@@ -59,7 +59,7 @@
       "assets": "Assets"
     },
     "banner": {
-      "missing": "{types} model not configured yet. AI features are unavailable.",
+      "missing": "{types} model not configured yet. Features that require this model are unavailable.",
       "goSettings": "Go to Settings"
     },
     "theme": {

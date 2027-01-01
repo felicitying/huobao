@@ -1,0 +1,65 @@
+{
+  "style": "guofeng",
+  "run": "53074130168",
+  "source": "曹雪芹《红楼梦》第二十三回",
+  "quote": "林黛玉來了，肩上擔著花鋤，鋤上掛著花囊",
+  "started": "2027-01-01T02:12:56.750Z",
+  "assets": [
+    {
+      "role": "character",
+      "name": "林黛玉",
+      "prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，约十六七岁的少女，身形纤瘦单薄，肩背清减，鹅蛋脸，眉尖若蹙，一双含情目水光盈盈，眼尾微垂，鼻梁秀挺，唇色偏淡，唇角少有笑意，肤色白皙近乎透明，两颊带一点病态的薄红，神态安静克制，目光落在远处，乌黑长发挽成低垂的古典发髻，鬓边留几缕碎发，发间点缀素净的玉簪与细小珠花，身着月白与浅青相间的素雅襦裙，外罩半透明纱质披帛，衣料轻薄垂坠，袖口宽大，裙摆曳地，腰间系素色丝绦，垂挂小巧玉佩，妆面清淡，眉形细长，眼妆极淡，唇色浅粉，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感",
+      "taskId": 1,
+      "submitted": "2027-01-01T02:13:15.581Z",
+      "failureType": "submission"
+    }
+  ],
+  "complete": false,
+  "extracted": [
+    {
+      "role": "character",
+      "name": "林黛玉",
+      "detail": "约十六七岁的少女，身形纤瘦单薄，肩背清减，行动轻缓如不胜衣。鹅蛋脸，眉尖若蹙，一双含情目水光盈盈，眼尾微垂，眼波流转间自带三分愁绪；鼻梁秀挺，唇色偏淡，唇角少有笑意。肤色白皙近乎透明，两颊带一点病态的薄红。神态安静克制，说话时声音轻而稳，目光常落在远处，透出孤高自持与敏感多思的气质；举手投足间有一种不染尘俗的清冷书卷气，俯身拈花时指尖极轻，仿佛怕惊动什么。 · 乌黑长发挽成低垂的古典发髻，鬓边留几缕碎发随风轻扬，发间点缀素净的玉簪与细小珠花。身着月白与浅青相间的素雅襦裙，外罩半透明纱质披帛，衣料轻薄垂坠，袖口宽大，裙摆曳地；腰间系素色丝绦，垂挂小巧玉佩。妆面清淡，眉形细长，眼妆极淡，唇色浅粉，整体素净不施浓艳。 · 寄居贾府的孤女，才情出众而体弱多病。本集独自于暮春黄昏在沁芳闸畔花冢前葬花，以花锄、绣花囊收拢落花，低语「花谢花飞……总得有个归处」「我替你收着」，以葬花自况身世飘零。",
+      "prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，约十六七岁的少女，身形纤瘦单薄，肩背清减，鹅蛋脸，眉尖若蹙，一双含情目水光盈盈，眼尾微垂，鼻梁秀挺，唇色偏淡，唇角少有笑意，肤色白皙近乎透明，两颊带一点病态的薄红，神态安静克制，目光落在远处，乌黑长发挽成低垂的古典发髻，鬓边留几缕碎发，发间点缀素净的玉簪与细小珠花，身着月白与浅青相间的素雅襦裙，外罩半透明纱质披帛，衣料轻薄垂坠，袖口宽大，裙摆曳地，腰间系素色丝绦，垂挂小巧玉佩，妆面清淡，眉形细长，眼妆极淡，唇色浅粉，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感"
+    },
+    {
+      "role": "scene",
+      "name": "大观园沁芳闸畔花冢",
+      "detail": "暮春黄昏 · 暮春黄昏的斜阳余晖，光线低而柔，从花树缝隙间斜射，在花冢与落瓣上投下斑驳暖金；整体色调青绿偏暖，明暗过渡柔和，花瓣与丝线在暮光中泛出微光，氛围清冷哀婉、静谧悠远。 · 水墨晕染的园径深处，青绿绢本般的花树层层叠叠，落英如雨。园径尽头一座青石垒砌的花冢，冢边泥土新翻，散落残红花瓣。花冢旁斜倚花锄，锄刃映着天光。四周花树成林，枝头繁花与地面落瓣相映，风过时花瓣簌簌而下。远处园墙、曲径、水闸隐约可见，整体呈绢本设色的古典园林质感，色调青绿淡雅，画面留白如水墨纵深。"
+    },
+    {
+      "role": "prop",
+      "name": "花锄",
+      "detail": "一柄细长的木柄花锄，柄身呈浅褐色，木质温润，表面有长期握持留下的淡淡包浆与细微磨痕；锄头为窄长的铁制锄刃，刃口薄而微卷，铁色暗沉泛青，边缘被磨得发亮，映光时有一线冷白；锄柄与锄刃以铁箍固定，箍上略有锈迹。整体轻巧纤细，长度约及人腰，可单手担于肩上。"
+    },
+    {
+      "role": "prop",
+      "name": "绣花囊",
+      "detail": "一只小巧的绢制绣花囊，囊身以素白与浅青丝绢缝制，表面绣有细密的折枝花叶纹样，针脚纤巧；囊口以同色丝线穿系收束，丝线在光下泛出柔润光泽；囊身柔软可折叠，垂坠时呈水滴状，大小约可盈掌，囊内可容收拢的花瓣，囊底略有花瓣压出的浅浅褶皱。"
+    }
+  ],
+  "previous": [
+    {
+      "run": "53071606317",
+      "failure": "extract-prop / expected-one-got-2",
+      "assets": [],
+      "extracted": [
+        {
+          "role": "character",
+          "name": "林黛玉",
+          "detail": "约十六七岁的少女，身形纤弱清瘦，肩背单薄，行动如弱柳扶风。瓜子脸，眉尖若蹙，一双含情目水光盈盈，眼尾微垂，看人时总带三分愁绪；鼻梁秀挺，唇色偏淡，肤色白皙近乎透明，颊边常带一丝病态的薄红。发丝乌黑柔顺，鬓角几缕碎发随风轻拂。神情清冷而敏感，眉宇间凝着挥之不去的孤寂与自伤，说话时声音轻细，几不可闻，举止端雅克制，抬手投足皆带书卷气与易碎的清贵感。 · 寄居贾府的孤女，才情出众而体弱多病，与宝玉有前世木石之缘。本集独自于沁芳闸畔花冢葬花，以花自况，怜花亦是自怜。",
+          "prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，约十六七岁的少女，身形纤弱清瘦，肩背单薄，瓜子脸，眉尖若蹙，一双含情目水光盈盈，眼尾微垂，鼻梁秀挺，唇色偏淡，肤色白皙近乎透明，颊边带一丝病态的薄红，神情清冷敏感，眉宇间凝着孤寂，乌黑长发挽成低垂的素雅发髻，鬓边簪一支素银小钗，余发披散于肩后，鬓角几缕碎发轻垂，身着月白色交领襦裙，外罩浅青灰薄纱褙子，衣料素净无绣，腰间系一条淡青丝绦，垂着小小玉佩，足穿素色绣鞋，妆面清淡，眉描远山，唇点淡樱，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感"
+        },
+        {
+          "role": "scene",
+          "name": "大观园沁芳闸畔花冢",
+          "detail": "暮春黄昏",
+          "prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，大观园沁芳闸畔花冢，暮春黄昏，工笔绢本设色的园林深处，青绿与淡墨为主调，前景（画面左下角一丛低垂的花枝与几片飘落的花瓣，右侧一截青石栏杆的边角框住画面），中景（一条蜿蜒的园径通向画面中央偏右一处隆起的花冢，冢边泥土松软，散落着残红花瓣，冢旁一株繁花满枝的花树层层叠叠，枝头繁花与落英如雨），后景（沁芳闸的流水自画面右侧蜿蜒而来，远处亭台飞檐隐在薄雾与树影之间，青绿绢本般的花树层层叠叠向纵深铺开），出入口（画面左侧一条园径自花树间蜿蜒而入，通向花冢），地面（湿润的青石与泥土小径，路面散落残红花瓣，泥土松软），墙面（无墙，四周为层叠的花树与青绿树影围合），花冢位于画面中央偏右，花树紧邻冢侧，沁芳闸流水在右后方，亭台飞檐在更远的后景，空间结构连续、自洽，暮春黄昏的斜阳余晖自画面右后方斜射而来，暖金与青灰交织的柔和侧逆光，天光将尽，树影渐深，花瓣边缘被最后一缕天光勾出亮边，明暗柔和，薄雾在树影间浮动，氛围清冷哀婉，画面中没有任何人物，空场景，电影质感"
+        }
+      ]
+    }
+  ],
+  "script": "## S01 | 外景 · 大观园沁芳闸畔花冢 | 暮春黄昏\n\n水墨晕染的园径深处，青绿绢本般的花树层层叠叠，落英如雨。丝绸流光顺着风势铺开，花瓣在暮色里缓缓沉落。\n\n林黛玉独自立在花冢前，肩上担着一柄花锄，锄头挂着一只绣花囊。她抬手将锄头轻轻放下，花囊随之垂落，囊口微敞，露出里面收拢的残红。\n\n她俯身，指尖拈起一片落花，动作极轻，像怕惊动了什么。\n\n林黛玉：（低声，几不可闻）花谢花飞……总得有个归处。\n\n她将花瓣送入花囊，囊口一收，丝线在暮光里闪了一瞬。花锄斜倚在冢边，锄刃映着最后一缕天光。\n\n风起，满树花瓣簌簌而下，落在她的肩头，也落在花囊上。\n\n林黛玉：（抬眼望向花冢，声音轻而稳）我替你收着。\n\n她提起花锄，转身走入花影深处，衣袂与落花一同隐入水墨的纵深。",
+  "inventoryComplete": true,
+  "failure": "generate-character / submission-upstream"
+}

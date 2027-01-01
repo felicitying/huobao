@@ -1,0 +1,51 @@
+{
+  "text": "local scripted provider",
+  "image": "ChatGPT image generation, manually relayed via loopback to queued application requests",
+  "paidProvider": false,
+  "episode": {
+    "id": 1,
+    "content": "临崖藏书阁。阁门从里面闩着。陆恒沿窗棂摸过去，在积灰最薄的地方摸到一方金龙钮青玉印。月光穿过印底，石桥对面亮起了第七盏灯。",
+    "script_content": "## S01 | 临崖藏书阁\n陆恒（玄青银边束袖、黑发高束的青年探员）。\n阁门从里面闩着。陆恒沿窗棂摸过去，在积灰最薄的地方摸到一方金龙钮青玉印。\n月光穿过印底，石桥对面亮起了第七盏灯。"
+  },
+  "tasks": [
+    {
+      "id": 1,
+      "status": "completed",
+      "created_at": "2026-12-31T13:02:23.233Z",
+      "updated_at": "2026-12-31T13:04:23.870Z",
+      "character_id": 1,
+      "scene_id": null,
+      "prop_id": null,
+      "image": "character",
+      "request": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 玄青银边束袖、黑发高束的青年探员，大雍异闻司探员陆恒，二十五岁，窄长脸、剑眉、清晰下颌，冷静俊朗。16:9横版白底四视图，左侧正脸睁眼头部大特写、右侧三个等高全身像依次为正面、90度侧面、背面，头顶到靴子齐全，后三幅不刻画五官，玄青袍银色云纹护腕，50mm平视，无字无边框。\n角色设定图。保持人物身份、五官、发型、服饰与材质统一，背景干净。\n最后一张参考图仅用于匹配绘制媒介、用光、配色与材质。主体、造型、构图遵循本次资产描述，不复制参考中的人物或物件。",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "id": 2,
+      "status": "completed",
+      "created_at": "2026-12-31T13:02:23.743Z",
+      "updated_at": "2026-12-31T13:04:23.746Z",
+      "character_id": null,
+      "scene_id": 1,
+      "prop_id": null,
+      "image": "scene",
+      "request": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 临崖藏书阁，国漫三维，玄青琥珀，体积月光与真实材质，深蓝山谷之中，暖金藏书阁依悬崖而立，背景高架石拱桥跨过深谷，月光照亮瀑布，前景古朴石阶，电影宽银幕16:9，空镜\n无人物空镜。去除人影、剪影与倒影，前中后景清晰，保留环境的光色层次。\n最后一张参考图仅用于匹配绘制媒介、用光、配色与材质。主体、造型、构图遵循本次资产描述，不复制参考中的人物或物件。",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "id": 3,
+      "status": "completed",
+      "created_at": "2026-12-31T13:02:24.146Z",
+      "updated_at": "2026-12-31T13:04:23.859Z",
+      "character_id": null,
+      "scene_id": null,
+      "prop_id": 1,
+      "image": "prop",
+      "request": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 金龙钮青玉印，盘龙金钮，剔透温润的浅青色玉石方印，四面浅浮雕，三分之四微俯角，单件，纯白无缝背景\n单件道具，完整轮廓，素色背景，接触阴影，不出现手和人物。\n最后一张参考图仅用于匹配绘制媒介、用光、配色与材质。主体、造型、构图遵循本次资产描述，不复制参考中的人物或物件。",
+      "width": 1536,
+      "height": 1024
+    }
+  ]
+}

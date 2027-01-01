@@ -1,0 +1,114 @@
+name: Style group
+on:
+  workflow_call:
+    inputs:
+      part:
+        type: number
+        required: true
+      mode:
+        type: string
+        required: true
+    secrets:
+      HUOBAO_TEXT:
+        required: false
+      HUOBAO_IMAGE:
+        required: false
+jobs:
+  run:
+    permissions:
+      contents: read
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Determine run mode
+        id: plan
+        env:
+          MODE: ${{ inputs.mode }}
+          HAS_TEXT: ${{ secrets.HUOBAO_TEXT != '' }}
+          HAS_IMAGE: ${{ secrets.HUOBAO_IMAGE != '' }}
+        run: |
+          echo "Text configured $HAS_TEXT, image configured $HAS_IMAGE"
+          mode=${MODE:-$(node -p 'require("./integration/acceptance-request.json").mode')}
+          case "$mode" in check|pilot|batch|repair) ;; *) exit 1 ;; esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [ "$mode" != check ]; then
+            test "$HAS_TEXT" = true && test "$HAS_IMAGE" = true || exit 1
+            test "$GITHUB_RUN_ATTEMPT" = 1 || exit 1
+          fi
+      - name: Build deployed application
+        run: |
+          npm ci --prefix backend --no-fund --no-audit
+          npm ci --prefix frontend --no-fund --no-audit
+          npm install --prefix integration --no-save --no-audit --no-fund playwright-core@1.56.1
+          npm run bundle:backend
+          npm run build:frontend
+      - name: Browser and catalog check
+        if: steps.plan.outputs.mode == 'check'
+        env:
+          STYLE_MODE: check
+        run: node integration/cloud-styles.mjs
+      - name: Rewrite, extract and generate through the configured providers
+        id: live
+        if: steps.plan.outputs.mode == 'pilot' || steps.plan.outputs.mode == 'batch' || steps.plan.outputs.mode == 'repair'
+        timeout-minutes: 325
+        env:
+          STYLE_MODE: ${{ steps.plan.outputs.mode }}
+          STYLE_PART: ${{ inputs.part }}
+          HUOBAO_TEXT: ${{ secrets.HUOBAO_TEXT }}
+          HUOBAO_IMAGE: ${{ secrets.HUOBAO_IMAGE }}
+        run: node integration/cloud-styles.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && (steps.live.outcome == 'success' || steps.live.outcome == 'failure')
+        id: save
+        with:
+          name: style-results-${{ inputs.part }}
+          path: integration/live-output/
+          if-no-files-found: ignore
+    outputs:
+      artifact: ${{ steps.save.outputs.artifact-id }}
+  persist:
+    needs: run
+    if: always() && needs.run.outputs.artifact != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: style-results-${{ inputs.part }}
+          path: incoming
+      - name: Preserve only decoded images and the public test records
+        run: |
+          set -eu
+          root=frontend/app/public/acceptance/results
+          for file in incoming/*/*; do
+            test -f "$file" && test ! -L "$file" || exit 1
+            name=$(basename "$file")
+            case "$name" in character.webp|scene.webp|prop.webp|result.json) ;; *) exit 1 ;; esac
+            style=$(basename "$(dirname "$file")")
+            [[ "$style" =~ ^(3d|anime|ghibli|watercolor|comic|guofeng|webtoon|noir|film-[0-9]{2})$ ]] || exit 1
+            mkdir -p "$root/$style"
+            cp "$file" "$root/$style/$name"
+          done
+          git add -- "$root"
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Keep style run $GITHUB_RUN_ID assets and records"
+          for attempt in 1 2 3 4; do
+            git pull --rebase origin main
+            git push origin HEAD:main && exit 0
+            sleep 4
+          done
+          exit 1

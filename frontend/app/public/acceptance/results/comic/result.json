@@ -1,0 +1,65 @@
+{
+  "style": "comic",
+  "run": "53071606317",
+  "source": "史蒂文森《金银岛》",
+  "quote": "there was the Jolly Roger—the black flag of piracy—flying from her peak.",
+  "started": "2027-01-01T01:50:26.896Z",
+  "assets": [
+    {
+      "role": "character",
+      "name": "独眼船长",
+      "prompt": "Western graphic-novel comic book style, bold confident black ink outlines, halftone dot shading and screentone gradients, dynamic saturated colors with dramatic contrast, dramatic spotlight lighting, flat graphic print look, sharp inking details, dynamic cinematic composition, consistent character design across shots, avoid painterly soft blending, avoid watercolor washes, avoid photorealistic rendering, avoid 3D CGI look, avoid anime cel shading, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，四十五岁上下的中年男性，身形魁梧壮实，肩背宽厚，站姿沉稳有力，脸膛被海风与日头晒成古铜色，颧骨高耸，下颌线条粗硬，鼻梁挺直、鼻翼宽厚，嘴角习惯性下压，左眼戴一只黑色皮质眼罩遮住旧伤，仅剩的右眼目光锐利凶狠、眼白泛黄，眼周刻着深深的皱纹与风霜痕迹，留着浓密杂乱的灰黑络腮胡、胡须间夹着几缕花白，脖颈粗壮，手背青筋暴起、指节粗大，灰黑长发在脑后扎成松散的低马尾，几缕碎发贴在脸侧，头戴一顶磨损的深褐色三角海盗帽、帽檐卷边、帽侧插一根褪色的暗红羽毛，身穿深靛蓝色粗呢长外套、肩部与袖口有磨损和盐渍，内搭米白色粗麻衬衫、领口敞开，腰间系一条宽大的深棕色皮带、皮带上挂着铜扣与短刀鞘，下身为深灰褐色长裤与高筒旧皮靴、靴面沾着海盐与泥渍，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感\n角色设定图。保持人物身份、五官、发型、服饰与材质统一，背景干净。",
+      "taskId": 1,
+      "submitted": "2027-01-01T01:50:55.199Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:51:39.451Z"
+    },
+    {
+      "role": "scene",
+      "name": "海盗船桅顶",
+      "prompt": "Western graphic-novel comic book style, bold confident black ink outlines, halftone dot shading and screentone gradients, dynamic saturated colors with dramatic contrast, dramatic spotlight lighting, flat graphic print look, sharp inking details, dynamic cinematic composition, consistent character design across shots, avoid painterly soft blending, avoid watercolor washes, avoid photorealistic rendering, avoid 3D CGI look, avoid anime cel shading, 固定机位广角镜头，清晰的建立镜头，海盗船桅顶，木质帆船桅杆高处，黄昏时分，前景（画面下方斜伸入的粗粝木质横桁与交错的缆绳、滑轮，绳结磨损起毛）、中景（高耸的木质桅杆主体与横桁，桅顶横桁上系着一面被风扯得笔直的黑色海盗旗，旗面正中是白色骷髅与交叉骨图案，桅杆与横桁木纹粗粝、有磨损与盐渍质感）、后景（橙红色天幕与层层翻涌的云，云层呈暖橙与暗红层次，下方是翻涌的青色海面与远处海平线）三层分层构图，出入口（桅杆右侧一架绳梯自下而上通向桅顶平台，平台边缘有木质护栏与系缆桩），地面（桅顶平台为磨损开裂的木板，缝隙间有盐渍与旧漆剥落），墙面（桅杆与横桁为深褐色粗木，表面布满木纹、裂痕与盐渍），黑色海盗旗固定在桅顶横桁正中，绳梯沿桅杆右侧垂直排布，滑轮与缆绳在横桁两端交错缠绕，桅顶平台护栏位于画面下方，空间结构连续、自洽，黄昏逆光，橙红色天幕为主光源，云层呈暖橙与暗红层次，海面泛青色冷光形成冷暖对比，桅杆与旗帜呈深色剪影，明暗对比强烈，空气闷热、光线低沉压抑，画面中没有任何人物，空场景，电影质感\n无人物空镜。去除人影、剪影与倒影，前中后景清晰，保留环境的光色层次。",
+      "taskId": 2,
+      "submitted": "2027-01-01T01:51:39.459Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:52:17.792Z"
+    },
+    {
+      "role": "prop",
+      "name": "骷髅旗",
+      "prompt": "Western graphic-novel comic book style, bold confident black ink outlines, halftone dot shading and screentone gradients, dynamic saturated colors with dramatic contrast, dramatic spotlight lighting, flat graphic print look, sharp inking details, dynamic cinematic composition, consistent character design across shots, avoid painterly soft blending, avoid watercolor washes, avoid photorealistic rendering, avoid 3D CGI look, avoid anime cel shading, 单品产品图，标准产品摄影视角，一面黑色布质海盗旗，旗面正中印着白色骷髅与交叉骨图案，旗布边缘有磨损与撕裂的毛边，布面被海风扯得笔直展开，颜色略显陈旧、布纹与褪色痕迹清晰可见，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节\n单件道具，完整轮廓，素色背景，接触阴影，不出现手和人物。",
+      "taskId": 3,
+      "submitted": "2027-01-01T01:52:17.800Z",
+      "width": 2880,
+      "height": 2880,
+      "completed": "2027-01-01T01:52:54.669Z"
+    }
+  ],
+  "complete": true,
+  "extracted": [
+    {
+      "role": "character",
+      "name": "独眼船长",
+      "detail": "中年男性，约四十五岁上下，身形魁梧壮实，肩背宽厚，站姿沉稳有力。左眼戴一只黑色皮质眼罩，遮住旧伤，仅剩的右眼目光锐利凶狠，眼白泛黄，眼周刻着深深的皱纹与风霜痕迹。脸膛被海风与日头晒成古铜色，颧骨高耸，下颌线条粗硬，留着浓密杂乱的灰黑络腮胡，胡须间夹着几缕花白。鼻梁挺直，鼻翼宽厚，嘴角习惯性下压，说话时咬牙、喉结滚动，透出压抑的警觉与不容置疑的威严。脖颈粗壮，手背青筋暴起，指节粗大，攥拳时指节发白。整体气质粗粝、暴烈而警觉，像一头随时会扑出的老海兽。 · 海盗船船长，统领全船。本集在桅顶发现骷髅旗升起，判断全船已被盯上，随即下令戒备。",
+      "prompt": "Western graphic-novel comic book style, bold confident black ink outlines, halftone dot shading and screentone gradients, dynamic saturated colors with dramatic contrast, dramatic spotlight lighting, flat graphic print look, sharp inking details, dynamic cinematic composition, consistent character design across shots, avoid painterly soft blending, avoid watercolor washes, avoid photorealistic rendering, avoid 3D CGI look, avoid anime cel shading, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，四十五岁上下的中年男性，身形魁梧壮实，肩背宽厚，站姿沉稳有力，脸膛被海风与日头晒成古铜色，颧骨高耸，下颌线条粗硬，鼻梁挺直、鼻翼宽厚，嘴角习惯性下压，左眼戴一只黑色皮质眼罩遮住旧伤，仅剩的右眼目光锐利凶狠、眼白泛黄，眼周刻着深深的皱纹与风霜痕迹，留着浓密杂乱的灰黑络腮胡、胡须间夹着几缕花白，脖颈粗壮，手背青筋暴起、指节粗大，灰黑长发在脑后扎成松散的低马尾，几缕碎发贴在脸侧，头戴一顶磨损的深褐色三角海盗帽、帽檐卷边、帽侧插一根褪色的暗红羽毛，身穿深靛蓝色粗呢长外套、肩部与袖口有磨损和盐渍，内搭米白色粗麻衬衫、领口敞开，腰间系一条宽大的深棕色皮带、皮带上挂着铜扣与短刀鞘，下身为深灰褐色长裤与高筒旧皮靴、靴面沾着海盐与泥渍，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感"
+    },
+    {
+      "role": "scene",
+      "name": "海盗船桅顶",
+      "detail": "黄昏",
+      "prompt": "Western graphic-novel comic book style, bold confident black ink outlines, halftone dot shading and screentone gradients, dynamic saturated colors with dramatic contrast, dramatic spotlight lighting, flat graphic print look, sharp inking details, dynamic cinematic composition, consistent character design across shots, avoid painterly soft blending, avoid watercolor washes, avoid photorealistic rendering, avoid 3D CGI look, avoid anime cel shading, 固定机位广角镜头，清晰的建立镜头，海盗船桅顶，木质帆船桅杆高处，黄昏时分，前景（画面下方斜伸入的粗粝木质横桁与交错的缆绳、滑轮，绳结磨损起毛）、中景（高耸的木质桅杆主体与横桁，桅顶横桁上系着一面被风扯得笔直的黑色海盗旗，旗面正中是白色骷髅与交叉骨图案，桅杆与横桁木纹粗粝、有磨损与盐渍质感）、后景（橙红色天幕与层层翻涌的云，云层呈暖橙与暗红层次，下方是翻涌的青色海面与远处海平线）三层分层构图，出入口（桅杆右侧一架绳梯自下而上通向桅顶平台，平台边缘有木质护栏与系缆桩），地面（桅顶平台为磨损开裂的木板，缝隙间有盐渍与旧漆剥落），墙面（桅杆与横桁为深褐色粗木，表面布满木纹、裂痕与盐渍），黑色海盗旗固定在桅顶横桁正中，绳梯沿桅杆右侧垂直排布，滑轮与缆绳在横桁两端交错缠绕，桅顶平台护栏位于画面下方，空间结构连续、自洽，黄昏逆光，橙红色天幕为主光源，云层呈暖橙与暗红层次，海面泛青色冷光形成冷暖对比，桅杆与旗帜呈深色剪影，明暗对比强烈，空气闷热、光线低沉压抑，画面中没有任何人物，空场景，电影质感"
+    },
+    {
+      "role": "prop",
+      "name": "骷髅旗",
+      "detail": "一面黑色布质海盗旗，旗面正中印着白色骷髅与交叉骨图案，边缘有磨损与撕裂的毛边，布面被海风扯得笔直，颜色略显陈旧。",
+      "prompt": "Western graphic-novel comic book style, bold confident black ink outlines, halftone dot shading and screentone gradients, dynamic saturated colors with dramatic contrast, dramatic spotlight lighting, flat graphic print look, sharp inking details, dynamic cinematic composition, consistent character design across shots, avoid painterly soft blending, avoid watercolor washes, avoid photorealistic rendering, avoid 3D CGI look, avoid anime cel shading, 单品产品图，标准产品摄影视角，一面黑色布质海盗旗，旗面正中印着白色骷髅与交叉骨图案，旗布边缘有磨损与撕裂的毛边，布面被海风扯得笔直展开，颜色略显陈旧、布纹与褪色痕迹清晰可见，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节"
+    }
+  ],
+  "script": "## S01 | 外景 · 海盗船桅顶 | 黄昏\n\n厚黑墨线勾出的桅杆直插橙红天幕，半调网点铺满云层，青色的海面在下方翻涌。\n\n桅顶横桁上，一面黑旗被风扯得笔直——旗面正中，白色骷髅与交叉骨清晰可辨。\n\n独眼船长仰头，独眼死死盯住那面旗，喉结滚动。\n\n独眼船长：（低声，咬牙）骷髅旗……升起来了。\n\n他猛地攥紧拳头，指节发白，转身朝甲板方向大步走去。\n\n独眼船长：（嘶哑）全船听令——我们被盯上了。",
+  "review": {
+    "status": "符合",
+    "note": "船长与封面共用粗黑轮廓与半调网点。桅杆仰视透视有力，青色海面和橙色天空呼应封面。骷髅旗的破边、布纹保留漫画线条。"
+  }
+}

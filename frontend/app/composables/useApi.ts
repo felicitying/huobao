@@ -36,7 +36,18 @@ export const api = {
 }
 
 export const dramaAPI = {
-  list: () => api.get<{ items: any[] }>('/dramas'),
+  importAcceptance: () => api.post('/dramas/import-acceptance', {}),
+  async list() {
+    // Search and sorting on the launcher cover all projects, including older samples.
+    type Page = { items: any[]; pagination?: { total_pages: number } }
+    const first = await api.get<Page>('/dramas?page=1&page_size=100')
+    const all = new Map(first.items.map(item => [item.id, item]))
+    for (let page = 2; page <= (first.pagination?.total_pages ?? 1); page++) {
+      const next = await api.get<Page>('/dramas?page=' + page + '&page_size=100')
+      for (const item of next.items) all.set(item.id, item)
+    }
+    return { items: Array.from(all.values()) }
+  },
   get: (id: number) => api.get(`/dramas/${id}`),
   create: (data: any) => api.post('/dramas', data),
   update: (id: number, data: any) => api.put(`/dramas/${id}`, data),
@@ -52,7 +63,7 @@ export const episodeAPI = {
   props: (id: number) => api.get(`/episodes/${id}/props`),
   storyboards: (id: number) => api.get(`/episodes/${id}/storyboards`),
   pipelineStatus: (id: number) => api.get(`/episodes/${id}/pipeline-status`),
-  extract: (id: number, target: string, model?: string, configId?: number) => api.post(`/episodes/${id}/extract`, { target, model: model || undefined, config_id: configId || undefined }),
+  extract: (id: number, target: string, model?: string, configId?: number) => api.post(`/episodes/${id}/extract`, { target, full_inventory: true, model: model || undefined, config_id: configId || undefined }),
   extractStatus: (id: number) => api.get(`/episodes/${id}/extract-status`),
   generateVideoPrompts: (id: number, model?: string, configId?: number, storyboardIds?: number[]) => api.post(`/episodes/${id}/generate-video-prompts`, { model: model || undefined, config_id: configId || undefined, storyboard_ids: storyboardIds?.length ? storyboardIds : undefined }),
   videoPromptsStatus: (id: number) => api.get(`/episodes/${id}/video-prompts-status`),

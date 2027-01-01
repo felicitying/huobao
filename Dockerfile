@@ -18,6 +18,7 @@ COPY backend/package.json backend/package-lock.json ./
 RUN node -e "const fs=require('fs');const l=JSON.parse(fs.readFileSync('package-lock.json'));for(const p of Object.values(l.packages||{}))delete p.resolved;fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2))" \
   && npm ci --no-audit --no-fund --registry=https://registry.npmjs.org
 COPY backend/ ./
+COPY integration/inventory.json /build/integration/inventory.json
 RUN npm run bundle && npm prune --omit=dev
 
 # ===== 运行时 =====

@@ -59,7 +59,7 @@
       "assets": "资产管理"
     },
     "banner": {
-      "missing": "尚未配置{types}模型,AI 功能无法使用",
+      "missing": "尚未配置{types}模型，相关生成功能暂不可用",
       "goSettings": "前往设置"
     },
     "theme": {

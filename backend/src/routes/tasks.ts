@@ -304,6 +304,7 @@ app.post('/', async (c) => {
         dramaId: body.drama_id,
         sceneId: body.scene_id,
         characterId: body.character_id,
+        propId: body.prop_id,
         prompt: body.prompt,
         model: body.model,
         size: body.size,

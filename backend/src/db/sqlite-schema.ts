@@ -4,6 +4,7 @@
  * - MySQL 内联 INDEX 拆为独立 CREATE INDEX IF NOT EXISTS
  * - 种子语句去掉 FROM DUAL（SQLite 非法），幂等语义（WHERE NOT EXISTS）保留
  */
+import catalog from './visual-catalog.json' with { type: 'json' }
 import type Database from 'better-sqlite3'
 
 export const sqliteSchemaStatements = [
@@ -349,6 +350,7 @@ export const sqliteSchemaStatements = [
  *   核心媒介与渲染 → 线条/造型 → 上色/材质 → 光影 → 色彩调性 → 背景处理 → 画质锚点 → avoid 禁忌项
  */
 export const stylePresetSeeds = [
+  ...catalog,
   {
     name: '3D 漫剧', value: '3d', sortOrder: 1,
     prompt: 'high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art',

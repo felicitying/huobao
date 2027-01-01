@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>风格验收 · 火宝短剧</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1d2635;background:#f4f6fa;font:14px/1.65 system-ui,"Microsoft YaHei",sans-serif}main,header>div{width:min(1270px,94%);margin:auto}
+header{background:white;border-bottom:1px solid #dde4ef}header>div,.bar,article>div:first-child,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div{padding:17px 0;font-size:15px}header img{width:26px}header a:last-child,.push{margin-left:auto}
+a,summary{color:#076bc1;text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
+h1{font-size:30px;margin:28px 0 4px;letter-spacing:-1px}p{margin:5px 0;color:#526177}h2{font-size:19px;line-height:1.25;margin:0}
+.bar{margin:18px 0;position:sticky;top:0;padding:12px 0;background:#f4f6faf5;z-index:3}
+input,select,button{font:inherit;border:1px solid #dce2ed;background:#fff;border-radius:9px;padding:8px 12px;color:inherit}
+input{width:min(320px,100%)}button{cursor:pointer}article{background:white;border:1px solid #dee4ee;border-radius:17px;padding:22px;margin-bottom:20px;scroll-margin-top:94px}
+small{color:#62738c;font-variant-numeric:tabular-nums}span{background:#eff3f9;color:#586d89;border-radius:6px;padding:3px 9px;font-size:12px}.done{color:#006850;background:#dff5e9}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}figure{margin:0;min-width:0}figcaption{margin:0 0 6px;color:#53647c;font-size:13px}
+figure button,figure div{display:grid;place-items:center;aspect-ratio:1.61;width:100%;padding:0;border-radius:10px;overflow:hidden;background:#f4f6fa;border:1px dashed #dbe1eb;color:#768397}
+figure img{width:100%;height:100%;object-fit:contain;min-height:0}figure button{cursor:zoom-in;border:0;background:#edf0f4}
+blockquote{font-size:15px;margin:10px 0;padding:4px 12px;border-left:3px solid #90bdeb;white-space:pre-wrap}details{margin-top:10px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+dialog{padding:12px;border:0;border-radius:16px;max-width:96vw}dialog img{max-width:90vw;max-height:78vh;display:block;margin:auto}dialog::backdrop{background:#121822ce}dialog button{display:block;margin:8px 0 0 auto}
+@media(max-width:720px){.grid{grid-template-columns:1fr 1fr;gap:8px}.bar{position:static;gap:7px}article{padding:14px}h1{font-size:24px}header>div{font-size:13px;gap:6px}input{width:100%}.push{margin:0}}
+</style>
+</head>
+<body>
+<header><div><img src="../favicon.png" alt=""><strong>火宝短剧</strong> / 资产验收<a href="../">项目启动台</a><a href="../?styles=1">新建项目 ↗</a></div></header>
+<main>
+<h1>小说原文与画风对照</h1>
+<p id="stats" role="status">读取项目记录…</p>
+<p>第一列为新建项目时的封面。其余三列仅显示云端模型返回并保存的图片，未生图的资产仍保留在下方清单中。点击图片可放大。</p>
+<div class="bar">
+<input id="q" type="search" placeholder="查找风格、作品或原文" aria-label="搜索">
+<select id="group" aria-label="风格分组"><option value="">全部分组</option></select>
+<select id="status" aria-label="进度"><option value="">全部进度</option><option>待运行</option><option>未完成</option><option>待看图</option><option>符合</option><option>需调整</option></select>
+<small id="count" class="push"></small>
+</div>
+<section id="list"></section>
+<dialog><img alt="放大图片"><button>关闭 ×</button></dialog>
+</main>
+<script type="module">
+const $=s=>document.querySelector(s)
+const text=(tag,value,cls)=>{const el=document.createElement(tag);el.textContent=value||'';if(cls)el.className=cls;return el}
+const link=(value,url)=>{const a=text('a',value);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+const dlg=$('dialog')
+dlg.onclick=()=>dlg.close()
+function image(title,path){
+ const f=text('figure')
+ f.append(text('figcaption',title))
+ if(!path){f.append(text('div','暂无云端出图'));return f}
+ const b=text('button'),img=new Image()
+ img.src=path;img.alt=title;img.loading='lazy'
+ b.append(img);b.onclick=()=>{dlg.querySelector('img').src=img.src;dlg.showModal()}
+ f.append(b);return f
+}
+async function read(name){
+ const res=await fetch(name+'.json',{cache:'no-store'})
+ if(!res.ok)throw Error()
+ return res.json()
+}
+async function start(){
+ const [{sources,cases},catalog]=await Promise.all([read('readings'),read('catalog')])
+ const rows=catalog.map(s=>{
+   const result=s.result
+   const source=sources[cases[s.value]]
+   const status=result?.complete?(result.review?.status||'待看图'):result?'未完成':'待运行'
+   return {...s,source,status}
+ })
+ const done=rows.filter(r=>r.result?.complete).length
+ const audited=rows.filter(r=>r.result?.audit).length
+ const reviewed=rows.filter(r=>r.result?.review).length
+ const total=rows.reduce((n,r)=>n+(r.result?.assets.filter(a=>a.completed).length||0),0)
+ $('#stats').textContent=rows.length+' 个画风选项  ·  '+sources.length+' 段原文  ·  已核对资产 '+audited+' 组  ·  完成出图 '+done+' 组  ·  已保存 '+total+' 张  ·  已看图 '+reviewed+' 组'
+ for(const g of new Set(rows.map(s=>s.group)))$('#group').append(text('option',g))
+ function render(){
+   const key=$('#q').value.trim().toLowerCase(),group=$('#group').value,status=$('#status').value
+   const items=rows.filter(s=>(!status||s.status===status)&&(!group||s.group===group)&&[s.name,s.source.title,s.source.quote,s.description,s.value].join(' ').toLowerCase().includes(key))
+   $('#count').textContent='显示 '+items.length+' 组'
+   const list=$('#list');list.replaceChildren()
+   for(const s of items){
+     const a=text('article'),h=text('div'),grid=text('div','','grid'),r=s.result
+     a.id=s.value
+     h.append(text('small',String(s.number).padStart(2,'0')),text('h2',s.name),text('span',s.group),text('span',s.status,s.status==='符合'?'done':''))
+     if(r?.script)h.append(link('进入项目 ↗','../drama/'+(catalog.findIndex(x=>x.value===s.value)+1)))
+     if(r?.run)h.append(link('查看云端记录 ↗','https://github.com/felicitying/huobao/actions/runs/'+r.run))
+     grid.append(image('项目封面','../styles/'+s.value+'-cover.webp'))
+     for(const [role,label] of [['character','角色'],['scene','场景'],['prop','道具']]){
+       const item=r?.assets.find(x=>x.role===role)||r?.inventory?.find(x=>x.role===role)
+       grid.append(image(label+(item?' · '+item.name:''),item?.completed?'results/'+s.value+'/'+role+'.webp':''))
+     }
+     a.append(h,text('p',s.description),grid,link(s.source.title+' ↗',s.source.url),text('blockquote',s.source.quote))
+     if(r){
+       const d=text('details')
+       const assets=r.inventory||r.assets
+       const names=assets.map(x=>x.name+(x.added?'（复核补录）':'')).join('、')
+       a.append(text('p','标准剧本资产 · '+(names||'待提取')))
+       if(r.audit)a.append(text('p','核对记录 · '+r.audit))
+       if(r.script)a.append(link('查看剧本与资产 ↗','../drama/'+(catalog.findIndex(x=>x.value===s.value)+1)+'/episode/1'))
+       const labels={character:'角色',scene:'场景',prop:'道具'}
+       d.append(text('summary','查看流程 · 改写剧本、提取结果和图片提示词'),
+         text('h3','01　原文改写'),text('pre',r.script||'尚未保存剧本'),
+         text('h3','02　资产提取'))
+       for(const item of assets)d.append(text('strong',labels[item.role]+' · '+item.name),text('pre',item.detail||''))
+       d.append(text('h3','03　生成图片'))
+       for(const item of assets){
+         const job=r.assets.find(x=>x.role===item.role&&x.name===item.name)
+         const info=job?.completed?job.width+' × '+job.height+' · '+new Date(job.completed).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' 北京时间':job?'未回收图片':'仅保留资产资料'
+         d.append(text('strong',item.name+'　'),text('small',info),text('pre',job?.prompt||item.prompt||""))
+       }
+       if(r.failure)d.append(text('p','流程中断 · '+r.failure))
+       a.append(d)
+       if(r.review)a.append(text('p',r.review.note))
+     }
+     list.append(a)
+   }
+ }
+ for(const control of document.querySelectorAll('.bar input,.bar select'))control.oninput=render
+ render()
+ if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()
+}
+start().catch(()=>$('#stats').textContent='无法加载验收清单，请刷新重试。')
+</script>
+</body></html>

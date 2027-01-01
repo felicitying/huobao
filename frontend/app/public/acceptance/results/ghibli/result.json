@@ -1,0 +1,65 @@
+{
+  "style": "ghibli",
+  "run": "53071606317",
+  "source": "伯内特《秘密花园》",
+  "quote": "she put her hand in her pocket, drew out the key and found it fitted the keyhole.",
+  "started": "2027-01-01T01:52:49.765Z",
+  "assets": [
+    {
+      "role": "character",
+      "name": "少女",
+      "prompt": "Studio Ghibli hand-drawn animation style, soft painterly brushwork with organic hand-crafted line quality, lush warm watercolor painted backgrounds, gentle natural daylight with nostalgic warm glow, muted earthy natural color palette, whimsical cozy storybook atmosphere, subtle film-grain softness, theatrical background art quality, consistent character design across shots, avoid hard cel shading, avoid 3D render look, avoid neon over-saturated colors, avoid sharp digital edges, avoid photorealism, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，十六七岁的少女，身形纤细清瘦，肩背微微前倾，姿态拘谨克制，鹅蛋脸，皮肤白皙透出淡淡血色，脸颊泛着清晨凉意留下的淡红，眉眼清秀，睫毛纤长，一双明亮的杏眼专注而好奇，鼻梁小巧，唇形柔和、嘴角习惯性抿着，神情安静内敛，浅棕色长发松松编成一条低麻花辫垂在肩前，额前细碎刘海被晨露沾得微湿，身穿米白色棉质长袖衬衫，外罩浅亚麻色围裙，围裙上有细小面粉痕迹与洗旧的褶皱，下身深棕色长裙，脚穿旧布鞋，素颜淡妆、唇色自然，无首饰，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感\n角色设定图。保持人物身份、五官、发型、服饰与材质统一，背景干净。",
+      "taskId": 4,
+      "submitted": "2027-01-01T01:53:17.527Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:54:05.391Z"
+    },
+    {
+      "role": "scene",
+      "name": "老面包房后门",
+      "prompt": "Studio Ghibli hand-drawn animation style, soft painterly brushwork with organic hand-crafted line quality, lush warm watercolor painted backgrounds, gentle natural daylight with nostalgic warm glow, muted earthy natural color palette, whimsical cozy storybook atmosphere, subtle film-grain softness, theatrical background art quality, consistent character design across shots, avoid hard cel shading, avoid 3D render look, avoid neon over-saturated colors, avoid sharp digital edges, avoid photorealism, 固定机位广角镜头，清晰的建立镜头，老面包房后门外侧，年代久远的旧式面包房后院，清晨时分，前景（画面左下角一只半掩的旧木箱与一只陶盆，边缘探出几片绿藤叶，构成框景）、中景（一扇爬满藤蔓的旧木门占据画面中央偏右，木纹斑驳、漆色剥落，门边挂着一只旧铜锁，锁孔被晨露打湿，门框周围覆着青苔与攀援的绿藤）、后景（远处隐约可见面包房的烟囱与屋檐，屋顶轮廓在晨雾中淡出）三层分层构图，出入口（画面中央偏右的旧木门，门板由竖向木条拼成，门缝透出微光，门前有一级磨损的石阶），地面（湿润的石板路，石板缝隙间生着青苔，表面有晨露的湿润反光），墙面（斑驳的灰泥墙面，颜色泛黄，墙根处爬满青苔与绿藤），墙角堆着旧木箱与陶盆，木箱靠墙叠放，陶盆置于木箱旁，旧木门位于它们右侧，烟囱与屋檐在更远处的后景，空间结构连续、自洽，清晨的暖光斜斜落在木门上，光线柔和低角度，带晨露的湿润反光，整体明亮偏暖，草木绿与烘焙棕交织，空气清透安静、略带期待感，画面中没有任何人物，空场景，电影质感\n无人物空镜。去除人影、剪影与倒影，前中后景清晰，保留环境的光色层次。",
+      "taskId": 5,
+      "submitted": "2027-01-01T01:54:05.400Z",
+      "width": 3840,
+      "height": 2160,
+      "completed": "2027-01-01T01:54:52.249Z"
+    },
+    {
+      "role": "prop",
+      "name": "黄铜钥匙",
+      "prompt": "Studio Ghibli hand-drawn animation style, soft painterly brushwork with organic hand-crafted line quality, lush warm watercolor painted backgrounds, gentle natural daylight with nostalgic warm glow, muted earthy natural color palette, whimsical cozy storybook atmosphere, subtle film-grain softness, theatrical background art quality, consistent character design across shots, avoid hard cel shading, avoid 3D render look, avoid neon over-saturated colors, avoid sharp digital edges, avoid photorealism, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一把老式黄铜钥匙，长约七八厘米，通体呈暗沉的暖金色，表面布满细密的使用磨痕与氧化形成的深褐色斑驳，钥匙齿纹清晰锐利，钥匙柄为扁平的椭圆形，边缘被长期摩挲得圆润发亮，柄端系着一小段褪色的旧麻绳，绳头略微起毛，整体有陈旧的使用痕迹，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节\n单件道具，完整轮廓，素色背景，接触阴影，不出现手和人物。",
+      "taskId": 6,
+      "submitted": "2027-01-01T01:54:52.257Z",
+      "width": 2880,
+      "height": 2880,
+      "completed": "2027-01-01T01:56:44.846Z"
+    }
+  ],
+  "complete": true,
+  "extracted": [
+    {
+      "role": "character",
+      "name": "少女",
+      "detail": "十六七岁的少女，身形纤细清瘦，肩背微微前倾，带着几分小心翼翼的拘谨。鹅蛋脸，皮肤白皙透出淡淡的血色，眉眼清秀，睫毛纤长，一双杏眼明亮而专注，眼神里透着好奇与隐隐的期待，看东西时会不自觉地微微睁大。鼻梁小巧，唇形柔和，嘴角习惯性地抿着，显出安静内敛、不轻易外露情绪的神态。额前碎发被晨露沾得微湿，脸颊因清晨的凉意泛着淡红。整体气质干净、质朴、略带怯生生的温柔，动作轻缓，举手投足间有种认真而克制的专注感。 · 清晨独自来到老面包房后门的少女，随身带着一把黄铜钥匙，似乎与这家面包房有某种渊源。",
+      "prompt": "Studio Ghibli hand-drawn animation style, soft painterly brushwork with organic hand-crafted line quality, lush warm watercolor painted backgrounds, gentle natural daylight with nostalgic warm glow, muted earthy natural color palette, whimsical cozy storybook atmosphere, subtle film-grain softness, theatrical background art quality, consistent character design across shots, avoid hard cel shading, avoid 3D render look, avoid neon over-saturated colors, avoid sharp digital edges, avoid photorealism, 角色设定参考图，左侧为正脸特写，右侧并列展示正面、90 度侧面、背面三张等高全身视图，特写与全身视图都是同一角色，全身入镜，中性 A 字站姿，三张全身视图等高并排、头顶脚底对齐，十六七岁的少女，身形纤细清瘦，肩背微微前倾，姿态拘谨克制，鹅蛋脸，皮肤白皙透出淡淡血色，脸颊泛着清晨凉意留下的淡红，眉眼清秀，睫毛纤长，一双明亮的杏眼专注而好奇，鼻梁小巧，唇形柔和、嘴角习惯性抿着，神情安静内敛，浅棕色长发松松编成一条低麻花辫垂在肩前，额前细碎刘海被晨露沾得微湿，身穿米白色棉质长袖衬衫，外罩浅亚麻色围裙，围裙上有细小面粉痕迹与洗旧的褶皱，下身深棕色长裙，脚穿旧布鞋，素颜淡妆、唇色自然，无首饰，正脸特写与三个视图的脸、发型和服装完全一致，纯白背景，柔和均匀的光线，电影质感"
+    },
+    {
+      "role": "scene",
+      "name": "老面包房后门",
+      "detail": "清晨",
+      "prompt": "Studio Ghibli hand-drawn animation style, soft painterly brushwork with organic hand-crafted line quality, lush warm watercolor painted backgrounds, gentle natural daylight with nostalgic warm glow, muted earthy natural color palette, whimsical cozy storybook atmosphere, subtle film-grain softness, theatrical background art quality, consistent character design across shots, avoid hard cel shading, avoid 3D render look, avoid neon over-saturated colors, avoid sharp digital edges, avoid photorealism, 固定机位广角镜头，清晰的建立镜头，老面包房后门外侧，年代久远的旧式面包房后院，清晨时分，前景（画面左下角一只半掩的旧木箱与一只陶盆，边缘探出几片绿藤叶，构成框景）、中景（一扇爬满藤蔓的旧木门占据画面中央偏右，木纹斑驳、漆色剥落，门边挂着一只旧铜锁，锁孔被晨露打湿，门框周围覆着青苔与攀援的绿藤）、后景（远处隐约可见面包房的烟囱与屋檐，屋顶轮廓在晨雾中淡出）三层分层构图，出入口（画面中央偏右的旧木门，门板由竖向木条拼成，门缝透出微光，门前有一级磨损的石阶），地面（湿润的石板路，石板缝隙间生着青苔，表面有晨露的湿润反光），墙面（斑驳的灰泥墙面，颜色泛黄，墙根处爬满青苔与绿藤），墙角堆着旧木箱与陶盆，木箱靠墙叠放，陶盆置于木箱旁，旧木门位于它们右侧，烟囱与屋檐在更远处的后景，空间结构连续、自洽，清晨的暖光斜斜落在木门上，光线柔和低角度，带晨露的湿润反光，整体明亮偏暖，草木绿与烘焙棕交织，空气清透安静、略带期待感，画面中没有任何人物，空场景，电影质感"
+    },
+    {
+      "role": "prop",
+      "name": "黄铜钥匙",
+      "detail": "一把老式黄铜钥匙，长约七八厘米，通体呈暗沉的暖金色，表面有细密的使用磨痕与氧化形成的深褐色斑驳，齿纹清晰，钥匙柄为扁平的椭圆形，边缘被摩挲得圆润发亮，柄端系着一小段褪色的旧麻绳。",
+      "prompt": "Studio Ghibli hand-drawn animation style, soft painterly brushwork with organic hand-crafted line quality, lush warm watercolor painted backgrounds, gentle natural daylight with nostalgic warm glow, muted earthy natural color palette, whimsical cozy storybook atmosphere, subtle film-grain softness, theatrical background art quality, consistent character design across shots, avoid hard cel shading, avoid 3D render look, avoid neon over-saturated colors, avoid sharp digital edges, avoid photorealism, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一把老式黄铜钥匙，长约七八厘米，通体呈暗沉的暖金色，表面布满细密的使用磨痕与氧化形成的深褐色斑驳，钥匙齿纹清晰锐利，钥匙柄为扁平的椭圆形，边缘被长期摩挲得圆润发亮，柄端系着一小段褪色的旧麻绳，绳头略微起毛，整体有陈旧的使用痕迹，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节"
+    }
+  ],
+  "script": "## S01 | 外景 · 老面包房后门 | 清晨\n\n暖光斜斜落在爬满藤蔓的木门上，草木绿与烘焙棕在柔和水粉笔触里晕开。门边挂着一只旧铜锁，锁孔被晨露打湿。\n\n少女站在门前，抬手探进围裙口袋，指尖摸索片刻，掏出一把黄铜钥匙。\n\n她把钥匙举到眼前，对准锁孔，缓缓插了进去——钥匙严丝合缝地转了一圈。\n\n少女：（眼睛一亮，轻声）……就是它。",
+  "review": {
+    "status": "符合",
+    "note": "少女辫发、围裙和铜钥匙有柔和笔触，后门藤蔓与暖光延续封面配色。"
+  }
+}
