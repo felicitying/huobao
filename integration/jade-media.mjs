@@ -36,7 +36,7 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run})
   const plan=videoReady?await api('/tasks/video-plan',{duration:30}):null
   if(plan){
     p.plan=plan.parts.map(part=>Number(part.duration))
-    step('parts '+p.plan.join('+'))
+    step('parts '+p.plan.join('+')+' '+plan.policy.mode+' '+JSON.stringify(plan.policy.supported||[]))
     await save()
   }
   const taskDone=async id=>{
@@ -53,17 +53,23 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run})
     const refs=p.assets.filter(a=>a.file&&(a.role==='scene'?b.scene_id===a.id:b[a.role+'_ids'].includes(a.id)))
     ensure(refs.some(a=>a.role==='character')&&refs.some(a=>a.role==='scene'),'need-images')
     if(phase==='grids'){
-      if(b.gridRun)continue
+      if(b.gridRun){
+        if(i!==1||b.gridRun!=='53267867419')continue
+        b.previousGridRun=b.gridRun
+      }
       const beats=i===0
         ? '手掌穿过石阶，魂影握拳，师父俯问，哪吒低头，肩颤，抬眼含泪，掌心散光，师父下阶虚托，洞口童子转身离去。'
-        : '童子捧两枝莲花三片荷叶入洞，放下花叶退出，真人分瓣布阵，折梗托叶，一粒金丹入莲心，哪吒化光入莲，花瓣合拢，完整莲衣的哪吒跃出，实手按石阶握住石屑。'
+        : '首行左：童子捧两枝莲花三片荷叶入洞。首行中：童子放下花叶。首行右：真人分瓣布阵。中行左：双手折梗托叶。中行中：一粒金丹入莲心。中行右：哪吒化光入莲。末行左：花瓣合拢。末行中：全身莲衣的哪吒跃出。末行右：实手按石阶握住一粒石屑。'
       const continuity='哪吒为英气的少年男弟子，双髻红眉印，粉白莲瓣交领长衣，左侧跪地。右侧太乙真人是白眉长须、玉簪高髻、月白鹤氅的清瘦老道。金霞童子圆脸双丫髻，青灰短衫长裤，只在指定格出现。洞口在右后方，清晨暖光。哪吒魂体与实体绝不同框。人物均完整着装。'
       const prompt=style.prompt+'。制作一张3列3行、严格九格的竖屏分镜关键帧图，各格等尺寸满幅，按从左到右、从上到下的时间顺序，保持人物和服饰、洞府方位与色光一致。参考图只提供造型，严禁复制四视图、空白面孔、多人重复、字幕、文字、编号。传统神话原创造型，全程完整着装。'+continuity+'九格分别画：'+beats
       const reference_images=await Promise.all(refs.map(a=>reference(a.file)))
+      const guide=join(incoming,'guide.png')
+      await sharp(Buffer.from('<svg width="756" height="1344" xmlns="http://www.w3.org/2000/svg"><rect width="756" height="1344" fill="#ddd"/><path d="M252 0V1344 M504 0V1344 M0 448H756 M0 896H756" stroke="white" stroke-width="5"/></svg>')).png().toFile(guide)
+      reference_images.unshift('static/uploads/guide.png')
       step('grid '+(i+1))
       b.gridRun=run
       await save()
-      const task=await api('/tasks',{type:'image',drama_id,prompt,size:'9:16',reference_images})
+      const task=await api('/tasks',{type:'image',drama_id,storyboard_id:live[i],prompt:'严格在第一张参考图的九格原位填入画面，两条横线和两条竖线均完整贯穿，禁止跨格或合并。'+prompt,size:'9:16',reference_images})
       const done=await poll(()=>taskDone(task.id),1200000)
       const file='grid-'+(i+1)+'.webp'
       await sharp(await bytes(done.local_path||done.localPath)).webp({quality:95}).toFile(join(folder,file))
