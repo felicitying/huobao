@@ -122,6 +122,14 @@ export async function runPilot(ctx){
     a.file=file
     await save()
   }
+  if(phase==='grids'||phase==='videos'){
+    if(!p.cut){
+      const {recut}=await import('./jade-cut.mjs')
+      await recut({p,api,ep,path,save,step,ensure})
+    }
+    const {media}=await import('./jade-media.mjs')
+    return media(ctx,{p,folder,save,drama_id,ep,path,ids,phase,run})
+  }
   ensure(phase==='assets','phase')
   for(const [role,match] of [['character',/哪吒/],['scene',/洞/],['prop',/莲|金丹/]]){
     const a=p.assets.find(x=>x.role===role&&match.test(x.name))

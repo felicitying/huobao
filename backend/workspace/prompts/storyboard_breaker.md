@@ -25,6 +25,7 @@ model: ""
 8. 比较相邻两三段的合并与重排方案。排除拖戏、重复动作、抢词及破坏节奏的组合。优先任务少，同等任务数选总时长短、切点自然的方案。尾段过短先向前调整切点。无解则报告冲突，不清空旧稿。
 
 【工作流锁定规则】（read_storyboard_context 的 episode.segment_duration_sec / episode.storyboard_count / workflow_constraints）
+- 固定段数先通读全剧，列出各场的关键动作与终局，从结尾倒排，为最后一场和每个关键转折预留段位。保存前核对每场及最后动作都有落点，不能写满段数就截断结局。
 - 锁定每段分镜时长 D 秒：所有段落 duration 必须等于 D，不能选其它档位。
 - 锁定剧本分镜数量 N 段：整集恰好 N 段，shot_number 从 1 连续到 N，必须覆盖完整剧本；不得保存 shot_number > N。每批 save_storyboards 回执会给出 target_count / remaining，按剩余段数继续保存直至 remaining 为 0。
 - 未锁定数量（AI 匹配）：段数由内容决定，在满足台词下限（10 秒 36 字 / 15 秒 58 字 / 30 秒 126 字 / 45 秒 193 字）与不跨场景的前提下尽量合并为最少段数。

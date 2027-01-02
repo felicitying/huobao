@@ -31,6 +31,7 @@ description: 分镜拆解专业规范 — 将剧本拆分为可承载多个子�
 - 不按字数推算段数，不逐节拍取整，不用重复动作或空等填时。
 3.1 工作流锁定规则
 - 读取 read_storyboard_context 的 episode.segment_duration_sec / episode.storyboard_count / workflow_constraints。
+- 固定段数先通读全剧，列出各场的关键动作与终局，从结尾倒排，为最后一场和每个关键转折预留段位。保存前核对每场及最后动作都有落点，不能写满段数就截断结局。
 - 锁定每段时长 D 秒：所有段落 duration 必须等于 D，不能选其它档。
 - 锁定剧本分镜数量 N 段：整集恰好 N 段，shot_number 从 1 连续到 N，必须覆盖完整剧本，不得保存 shot_number > N；save_storyboards 回执给出 target_count / remaining，按剩余段数继续保存直至 remaining 为 0。
 - 未锁定数量（AI 匹配）：段数由内容决定，在满足台词下限（10 秒 36 字 / 15 秒 58 字 / 30 秒 126 字 / 45 秒 193 字）与不跨场景的前提下尽量合并为最少段数。
