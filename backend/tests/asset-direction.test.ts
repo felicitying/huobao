@@ -69,3 +69,16 @@ test('storyboard layout has two uninterrupted dividers on both axes',async()=>{
   const prompt=storyboardGridPrompt('3D青玉仙侠','两枝莲花')
   assert.match(prompt,/^3D青玉仙侠[\s\S]*第三行[\s\S]*两枝莲花$/)
 })
+
+test('grid guide, empty cell and wrong orientation are rejected before writeback', async () => {
+  const { validateStoryboardGrid, storyboardGridGuide } = await import('../src/services/storyboard-grid.js')
+  const { default: sharp } = await import('sharp')
+  const guide = Buffer.from((await storyboardGridGuide(true)).split(',')[1], 'base64')
+  await assert.rejects(validateStoryboardGrid(guide, true), /空白/)
+  const input = { create: { width: 540, height: 960, channels: 3 as const, noise: { type: 'gaussian' as const, mean: 130, sigma: 50 } } }
+  const filled = await sharp(input).png().toBuffer()
+  await validateStoryboardGrid(filled, true)
+  await assert.rejects(validateStoryboardGrid(filled, false), /画幅/)
+  const blank = await sharp(filled).composite([{input: {create: {width: 180, height: 320, channels: 3, background: 'white'}}, top:320, left:180}]).png().toBuffer()
+  await assert.rejects(validateStoryboardGrid(blank, true), /第 5 格/)
+})

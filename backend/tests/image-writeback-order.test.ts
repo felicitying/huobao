@@ -24,8 +24,11 @@ const png = Buffer.from(
 )
 
 // prompt 含 older 的任务延迟返回，确保「旧任务后完成」这一竞态顺序稳定复现
+let submissions = 0
 const server = http.createServer((req, res) => {
   if (req.method === 'POST') {
+    submissions++
+    if (rejectNext) { rejectNext = false; res.writeHead(429).end(); return }
     let body = ''
     req.on('data', chunk => { body += chunk })
     req.on('end', () => {
@@ -117,6 +120,24 @@ test('a stale image task does not overwrite the newer composed image of the same
   const sb = db.select().from(schema.storyboards).where(eq(schema.storyboards.id, composed.id)).get()!
   assert.equal(sb.composedImage, newerRow.localPath)
   assert.notEqual(sb.composedImage, olderRow.localPath)
+})
+
+let rejectNext = false
+test('concurrent identical image requests spend one submission and share its id', async () => {
+  const start = submissions
+  const ids = await Promise.all(Array.from({ length: 12 }, () =>
+    generateImage({ characterId: character.id, dramaId: 1, prompt: 'older same image', configId: config.id })))
+  assert.equal(new Set(ids).size, 1)
+  await waitFor(ids[0], 'completed')
+  assert.equal(submissions - start, 1)
+})
+
+test('a rate limited image is never silently resubmitted', async () => {
+  const start = submissions
+  rejectNext = true
+  const id = await generateImage({ characterId: character.id, dramaId: 1, prompt: 'rate limited', configId: config.id })
+  await waitFor(id, 'failed')
+  assert.equal(submissions - start, 1)
 })
 
 test.after(async () => {

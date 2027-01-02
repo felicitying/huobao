@@ -25,7 +25,7 @@ import { buildChannelKey, defaultConcurrencyLimit, isChannelTaskActive, schedule
 import { logTaskError, logTaskPayload, logTaskProgress, logTaskStart, logTaskSuccess, logTaskWarn, redactUrl } from '../utils/task-logger.js'
 import { v4 as uuid } from 'uuid'
 import path from 'node:path'
-import { storyboardGridGuide } from './storyboard-grid.js'
+import { storyboardGridGuide, validateStoryboardGrid } from './storyboard-grid.js'
 import { planVideoParts, resolveVideoDurationPolicy, type VideoDurationPolicy, type VideoSplitPlan } from './video-duration.js'
 import { sliceVideoPromptForParts } from './video-prompt-slice.js'
 import { getHxyVideoModelSeconds } from './adapters/hxyyds.js'
@@ -517,21 +517,34 @@ async function createTask(
 ): Promise<number> {
   const ts = now()
   const initialCost = await estimateTaskFiremuxCost(type, config.baseUrl, fields.model || config.model, params)
-  const res = await db.insert(schema.sysTask).values({
-    type,
-    ...fields,
-    provider: config.provider,
-    configId: config.id,
-    configBaseUrl: config.baseUrl,
-    stage: 'queued',
-    params: JSON.stringify(params),
-    costInfo: initialCost ? JSON.stringify(initialCost) : null,
-    status: 'processing',
-    createdAt: ts,
-    updatedAt: ts,
-  })
-
-  const id = getInsertId(res)
+  const values = {
+    type, ...fields, provider: config.provider, configId: config.id, configBaseUrl: config.baseUrl,
+    stage: 'queued', params: JSON.stringify(params), costInfo: initialCost ? JSON.stringify(initialCost) : null,
+    status: 'processing', createdAt: ts, updatedAt: ts,
+  }
+  // Check and insert under one SQLite write lock, including across simultaneous HTTP requests.
+  const reservation = db.transaction(tx => {
+    if (type === 'image') {
+      const t = schema.sysTask
+      const target = fields.stylingId ? eq(t.stylingId, fields.stylingId)
+        : fields.characterId ? eq(t.characterId, fields.characterId)
+        : fields.sceneId ? eq(t.sceneId, fields.sceneId)
+        : fields.propId ? eq(t.propId, fields.propId)
+        : fields.storyboardId ? eq(t.storyboardId, fields.storyboardId) : undefined
+      if (target) {
+        const rows = tx.select().from(t).where(and(target, eq(t.type, 'image'), eq(t.status, 'processing'))).all()
+        const match = rows.find(row => row.configId === (config.id ?? null) && row.provider === config.provider &&
+          row.model === (fields.model ?? null) && row.prompt === fields.prompt && row.params === values.params &&
+          row.dramaId === (fields.dramaId ?? null) && row.storyboardId === (fields.storyboardId ?? null) &&
+          row.stylingId === (fields.stylingId ?? null) && row.characterId === (fields.characterId ?? null) &&
+          row.propId === (fields.propId ?? null) && row.sceneId === (fields.sceneId ?? null))
+        if (match) return { id: match.id, reused: true }
+      }
+    }
+    return { id: getInsertId(tx.insert(schema.sysTask).values(values).run()), reused: false }
+  }, { behavior: 'immediate' })
+  const { id } = reservation
+  if (reservation.reused) return id
   enqueueGenerationTask(id, type, config, () => processTask(id, config))
   return id
 }
@@ -647,9 +660,9 @@ async function processTask(id: number, config: AIConfig) {
     })
 
     // 建连前网络故障（UND_ERR_CONNECT_TIMEOUT/DNS/拒绝连接）安全退避重试并支持 Firemux .com <-> .cn 自动容灾；
-    // 上游 429 速率限制自适应指数退避重试（解析 Retry-After，最多重试 3 次）
+    // Never repeat image POSTs automatically, including rate limits.
     let resp!: Response
-    const maxSubmitAttempts = 4
+    const maxSubmitAttempts = type === 'image' ? 1 : 4
     const serializedBody = isMultipart ? (body as FormData) : JSON.stringify(body)
     for (let attempt = 0; attempt < maxSubmitAttempts; attempt++) {
       resp = await fetchWithConnectRetry(
@@ -661,9 +674,9 @@ async function processTask(id: number, config: AIConfig) {
           signal: AbortSignal.timeout(600_000),
         },
         {
-          maxRetries: 2,
+          maxRetries: type === 'image' ? 0 : 2,
           backoffMs: [800, 2_500],
-          allowFiremuxFailover: true,
+          allowFiremuxFailover: type !== 'image',
           onRetry: ({ attempt: retryAttempt, delayMs, codes, failover, nextUrl }) => {
             logTaskWarn(label, 'connect-retry', {
               id,
@@ -944,6 +957,9 @@ async function handleImageCompleteBase64(
 export async function writeBackImageAssets(record: SysTaskRecord, localPath: string) {
   const params = parseTaskParams(record.params)
   if (record.storyboardId) {
+    if (params.frameType === 'storyboard_grid') {
+      await validateStoryboardGrid(getAbsolutePath(localPath), ['1080x1920','9:16'].includes(params.size))
+    }
     const frameType = imageFrameSlot(params.frameType)
     // 同一帧位上已有更新的生图任务时，旧任务不得覆盖新结果
     if (!await hasNewerImageTask(record, eq(schema.sysTask.storyboardId, record.storyboardId), frameType)) {
