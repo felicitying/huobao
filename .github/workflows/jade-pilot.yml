@@ -1,0 +1,26 @@
+name: Jade pilot
+on:
+  push:
+    branches: [main]
+    paths: ['integration/jade-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: jade-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check configured services
+        env:
+          TEXT_READY: ${{ secrets.HUOBAO_TEXT != '' }}
+          IMAGE_READY: ${{ secrets.HUOBAO_IMAGE != '' }}
+          VIDEO_READY: ${{ secrets.HUOBAO_VIDEO != '' }}
+          HXY_READY: ${{ secrets.HXYYDS != '' }}
+        run: |
+          echo "Services text=$TEXT_READY image=$IMAGE_READY video=$VIDEO_READY hxy=$HXY_READY"
