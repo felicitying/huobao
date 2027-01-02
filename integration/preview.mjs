@@ -102,6 +102,28 @@ try {
     await page.locator('.studio').waitFor()
     await page.locator('.sb-seg-card').nth(2).waitFor()
     assert.equal(await page.locator('.sb-seg-card').count(),3)
+    await page.locator('.pipe-item-sub').nth(2).click()
+    const shots = page.locator('.shot-rail-item')
+    const grid = page.locator('.storyboard-grid-preview img')
+    const modes = page.locator('.monitor-switch button')
+    for (const [index, board] of jade.boards.entries()) {
+      await shots.nth(index).click()
+      if (!board.grid) {
+        assert.equal(await grid.count(), 0)
+        assert.equal(await modes.count(), 0)
+        continue
+      }
+      if (board.clip) await modes.first().click()
+      await grid.waitFor()
+      assert.equal(await grid.getAttribute('src'), '/huobao/jade/' + board.grid)
+      assert.equal(await grid.locator('..').getAttribute('href'), '/huobao/jade/' + board.grid)
+      await grid.evaluate(img => img.decode())
+      assert.ok((await grid.boundingBox()).height >= 160)
+      await modes.last().click()
+      await page.locator(board.clip ? '.nle-monitor-video' : '.nle-monitor-empty').waitFor()
+      await modes.first().click()
+      await grid.waitFor()
+    }
     await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/')
     await page.locator('.project-name').first().waitFor()
   }
