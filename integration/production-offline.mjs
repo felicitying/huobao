@@ -15,7 +15,7 @@ const ffmpeg = process.env.FFMPEG_BIN || 'ffmpeg'
 const ffprobe = process.env.FFPROBE_BIN || 'ffprobe'
 const path = join(dir,'sample.mp4')
 execFileSync(ffmpeg,['-v','error','-f','lavfi','-i','testsrc2=size=180x320:rate=12','-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-t','10','-c:v','libx264','-c:a','aac',path])
-let images=0, calls=0, files=0
+let images=0, calls=0, files=0, browser
 const videos=[], gridSizes=[]
 const source='少年走进山洞，俯身拾起一枝莲花。'
 const rows = {
@@ -94,15 +94,40 @@ try {
       assert.ok(probe.streams.some(s=>s.codec_type==='video'&&s.width*16===s.height*9))
       assert.ok(probe.streams.some(s=>s.codec_type==='audio'))
     }}
-  await assert.rejects(produceEpisode(api,{...opts,maxImages:4}),/上限/)
-  assert.equal(images,0)
-  await produceEpisode(api,opts)
+  if(process.env.TEST_WORKBENCH){
+    const {chromium}=await import('playwright-core')
+    browser=await chromium.launch({channel:'chrome'})
+    const page=await browser.newPage({locale:'zh-CN',viewport:{width:1580,height:960}})
+    page.on('pageerror',e=>console.error(e.message))
+    await page.addInitScript(()=>localStorage.setItem('huobao:tours',JSON.stringify(['index','detail','episode'])))
+    await page.goto(base.replace('/api/v1','')+'/drama/'+d.id+'/episode/1')
+    await page.locator('.production-open').click()
+    await page.locator('.production-dialog input').nth(0).fill('2')
+    await page.locator('.production-dialog input').nth(1).fill('5')
+    await page.locator('.production-dialog input').nth(2).fill('2')
+    await page.locator('.production-start').click()
+    try {
+      await page.waitForFunction(()=>!document.querySelector('.production-dialog[open]') ||
+        document.querySelector('.production-start'),null,{timeout:180000})
+      assert.equal(await page.locator('.production-dialog[open]').count(),0)
+      await page.locator('.merge-card.playable').first().waitFor()
+    } catch(e) {
+      console.log('workbench',await page.locator('.production-dialog').textContent())
+      throw e
+    }
+    console.log('PASS · actual workbench button → export card')
+  } else {
+    await assert.rejects(produceEpisode(api,{...opts,maxImages:4}),/上限/)
+    assert.equal(images,0)
+    await produceEpisode(api,opts)
+  }
   assert.deepEqual(gridSizes,['16:9','16:9'])
   assert.ok(videos[1].frame_start)
   await produceEpisode(api,opts)
   assert.deepEqual([images,videos.length],[5,2])
   console.log('PASS · 5 images, 2 videos, previous frame, merged 20s, rerun 0 new orders')
 } finally {
+  await browser?.close()
   child.kill()
   provider.close()
   await rm(dir,{recursive:true,force:true})

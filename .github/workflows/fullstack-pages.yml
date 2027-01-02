@@ -44,6 +44,18 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:15679/api/v1/health || { tail -50 "$RUNNER_TEMP/api.log"; exit 1; }
           node integration/browser.mjs
+      - name: Verify one-click production with localhost fixtures and FFmpeg
+        run: |
+          export FFMPEG_BIN="$PWD/backend/node_modules/ffmpeg-static/ffmpeg"
+          export FFPROBE_BIN="$PWD/backend/node_modules/ffprobe-static/bin/linux/x64/ffprobe"
+          if ! "$FFMPEG_BIN" -version >/dev/null 2>&1; then
+            if ! command -v ffmpeg >/dev/null; then
+              sudo apt-get update -qq
+              sudo apt-get install -y ffmpeg
+            fi
+            export FFMPEG_BIN="$(command -v ffmpeg)"
+          fi
+          TEST_WORKBENCH=1 node integration/production-offline.mjs
       - name: Build and verify isolated Pages preview
         run: |
           NUXT_APP_BASE_URL=/huobao/ npm run build:frontend
