@@ -90,6 +90,7 @@ async function start(){
        grid.append(image(label+(item?' · '+item.name:''),item?.completed?'results/'+s.value+'/'+role+'.webp':''))
      }
      a.append(h,text('p',s.description),grid,link(s.source.title+' ↗',s.source.url),text('blockquote',s.source.quote))
+     if(r?.review?.sheetStatus)a.append(text("p","四视图 "+r.review.sheetStatus+" · "+r.review.sheetNote))
      if(r){
        const d=text('details')
        const assets=r.inventory||r.assets
@@ -110,7 +111,7 @@ async function start(){
        }
        if(r.failure)d.append(text('p','流程中断 · '+r.failure))
        a.append(d)
-       if(r.review)a.append(text('p',r.review.note))
+       if(r.review)a.append(text("p","画风 · "+r.review.note))
      }
      list.append(a)
    }

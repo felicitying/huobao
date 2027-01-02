@@ -20,3 +20,28 @@ export function stripCharacterSheetLayout(prompt: string): string {
 export function withCharacterSheetLayout(prompt: string): string {
   return stripCharacterSheetLayout(prompt) + sheetHeading + sheetDirection
 }
+
+// A geometry guide, separate from identity and art direction. No story details or costume.
+export async function characterLayoutGuide() {
+  const {default: sharp} = await import('sharp')
+  const figure = (x:number, side=false, back=false) => `
+    <g transform="translate(${x} 0)">
+      <path fill="#d1d4d8" d="${side
+        ? 'M-15 85 L18 85 L35 119 L30 233 L26 486 L32 503 L-52 503 L-52 494 L-25 484 L-33 233 L-38 142 Z'
+        : 'M-19 84 H19 L65 113 L88 282 L68 285 L42 163 L44 252 L52 483 L66 503 H14 L5 280 H-5 L-14 503 H-66 L-52 483 L-44 252 L-42 163 L-68 285 L-88 282 L-65 113 Z'}"/>
+      <ellipse cy="65" rx="34" ry="41" fill="${back?'#939ba3':'#eee6db'}"/>
+      ${side?'<path fill="#eee6db" d="M-30 59 L-42 76 L-27 76Z"/>':''}
+      ${back?'':'<path d="M-34 61 Q-32 22 0 24 Q35 23 34 61 Q0 36 -34 61" fill="#939ba3"/>'}
+    </g>`
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540">
+    <rect width="960" height="540" fill="white"/>
+    <path d="M6 526 Q15 442 120 412 L125 345 H195 L200 412 Q305 442 314 526Z" fill="#d1d4d8"/>
+    <ellipse cx="160" cy="232" rx="141" ry="173" fill="#eee6db"/>
+    <path d="M19 214 Q20 57 160 54 Q300 51 301 214 Q160 89 19 214" fill="#939ba3"/>
+    <g fill="#535961"><ellipse cx="105" cy="230" rx="15" ry="9"/><ellipse cx="215" cy="230" rx="15" ry="9"/></g>
+    <path d="M160 242 L151 278 L168 278 M126 317 Q160 324 194 317" fill="none" stroke="#82746b" stroke-width="4"/>
+    ${figure(428)}${figure(638,true)}${figure(846,false,true)}
+  </svg>`
+  const png=await sharp(Buffer.from(svg)).png().toBuffer()
+  return 'data:image/png;base64,'+png.toString('base64')
+}

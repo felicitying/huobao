@@ -22,9 +22,15 @@ export async function checkStyleGallery(page, base) {
       assert.ok(prompt.startsWith(check.style.prompt+', '+check.subject))
       assert.ok(!prompt.includes('style: photorealistic'))
       const refs=form.getAll('image[]')
-      assert.equal(refs.length,1)
+      assert.equal(refs.length,check.role==='character'?2:1)
+      if(check.role==='character'){
+        assert.match(prompt,/角色四视图/)
+        assert.match(prompt,/第一张是版式示意/)
+        const guide=await sharp(Buffer.from(await refs[0].arrayBuffer())).metadata()
+        assert.deepEqual([guide.width,guide.height],[960,540])
+      }
       const cover=await sharp(mediaRoot+check.style.value+'-cover.webp').png().toBuffer()
-      assert.deepEqual(Buffer.from(await refs[0].arrayBuffer()),cover)
+      assert.deepEqual(Buffer.from(await refs.at(-1).arrayBuffer()),cover)
       requests.push(check)
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify({data:[{b64_json:cover.toString('base64')}]}))
@@ -49,9 +55,9 @@ export async function checkStyleGallery(page, base) {
     assert.equal(data.style,value)
     return data.id
   }
-  async function runButton(card,id,button,style,subject){
-    expected.push({style,subject})
-    const response=page.waitForResponse(r=>r.url()===base+'/api/v1/props/'+id+'/generate-image'&&r.request().method()==='POST')
+  async function runButton(card,id,button,style,subject,role="prop"){
+    expected.push({style,subject,role})
+    const response=page.waitForResponse(r=>r.url()===base+'/api/v1/'+role+'s/'+id+'/generate-image'&&r.request().method()==='POST')
     await button.click()
     const res=await response
     assert.ok(res.ok())
@@ -91,7 +97,17 @@ export async function checkStyleGallery(page, base) {
         await runButton(card,id,page.locator('.mat-detail-foot').getByRole('button',{name:'重绘',exact:true}),style,editedSubject)
       }
     }
-    assert.equal(requests.length,3)
+    const style=samples.find(s=>s.value==='3d-war')
+    const drama_id=await choose(style.value)
+    const {id:episode_id}=await post('/episodes',{drama_id,title:'版式参考图回归'})
+    const subject='戴铁兜鍪的守桥武将'
+    const {id}=await post('/characters',{drama_id,episode_id,name:'守将',appearance:subject})
+    await post('/characters/'+id,{final_prompt:subject},'PUT')
+    await page.goto(base+'/drama/'+drama_id)
+    await page.locator('.page-tabs .tab-btn').nth(1).click()
+    const card=page.locator('[data-asset-key="character:'+id+'"]')
+    await runButton(card,id,card.getByRole('button',{name:/^生成(?:图片)?$/}),style,subject,'character')
+    assert.equal(requests.length,4)
     assert.equal(expected.length,0)
     console.log('PASS: different project styles, edited asset prompt and regeneration use the matching cover')
   } finally {

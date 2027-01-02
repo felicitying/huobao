@@ -38,3 +38,18 @@ test('character output keeps one four-view layout when reusing a legacy or gener
   assert.equal(composeAssetPrompt(preset.value,preset.prompt,prompt,'character',[]),prompt)
   assert.doesNotMatch(composeAssetPrompt(preset.value,preset.prompt,story,'scene',[]),/【角色四视图】/)
 })
+
+test('layout reference keeps a detailed portrait and blank mannequin faces',async()=>{
+  const {characterLayoutGuide}=await import('../src/services/character-sheet.js')
+  const {default:sharp}=await import('sharp')
+  const png=Buffer.from((await characterLayoutGuide()).split(',')[1],'base64')
+  const img=sharp(png)
+  const {width,height}=await img.metadata()
+  assert.deepEqual([width,height],[960,540])
+  const {data,info}=await img.removeAlpha().raw().toBuffer({resolveWithObject:true})
+  const red=(x:number,y:number)=>data[(y*info.width+x)*info.channels]
+  assert.ok(red(105,230)<red(160,230))
+  for(const x of [428,638])for(let y=62;y<=85;y++){
+    for(let dx=-17;dx<=17;dx++)assert.equal(red(x+dx,y),red(x,70))
+  }
+})

@@ -85,5 +85,11 @@
   ],
   "script": "## S01 | 外景 · 黄风岭乱石坡 | 黄昏\n\n乱石坡上风沙翻卷，碎石间尘土飞扬。虎先锋伏身于乱石丛中，双爪探入石缝，猛地抽出两口赤铜刀。\n\n两口赤铜刀并排横在身前，刀身赤红，刃口泛着暗光。虎先锋目光扫过刀身，忽然停住——其中一口刀的刃口上，有一道新鲜的缺口，缺口边缘还沾着未干的血迹。\n\n虎先锋：（瞳孔一缩，低声）这刀……刚被人用过。\n\n他握紧双刀，缓缓转身，面向坡下，摆出迎斗的架势。",
   "inventoryComplete": true,
-  "failure": "missing image / prior request unresolved"
+  "failure": "missing image / prior request unresolved",
+  "review": {
+    "status": "部分符合",
+    "note": "乱石坡有逆光和尘雾，赤铜双刀保留暗金反光和其中一把的缺口。角色请求失败，暂不能判断人物风格。",
+    "sheetStatus": "未完成",
+    "sheetNote": "无角色图，未验收。"
+  }
 }

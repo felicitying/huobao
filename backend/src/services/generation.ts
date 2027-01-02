@@ -2,6 +2,7 @@
  * 统一生成任务服务 — 图片/视频生成共用 sys_task 表与同一条生命周期：
  * 创建(processing) → 适配器构建请求 → 同步完成或异步轮询 → 下载落盘 → 回写业务表
  */
+import { characterLayoutGuide } from './character-sheet.js'
 import { assetStyle } from './style-preset.js'
 import { fileURLToPath } from 'node:url'
 import { db, getInsertId, schema } from '../db/index.js'
@@ -572,6 +573,12 @@ async function processTask(id: number, config: AIConfig) {
         if (!ref) throw new Error('项目风格参考图缺失，请检查前端资源：' + file)
         if (ref) {
           const sharp = (await import('sharp')).default
+          // Preserve user reference order, and never displace a supplied identity reference.
+          if (record.characterId && !resolvedReferenceImages.length &&
+              ['3d-jade','3d-myth','3d-war','3d-daily'].includes(params.styleReference)) {
+            resolvedReferenceImages.push(await characterLayoutGuide())
+            imagePrompt += '\n第一张是版式示意，只取四个位置和空白脸区域，不取其画法、比例或颜色。全身视图为素面人台，左侧特写独有五官。所有视图的头饰、头盔、发式、年龄和服装严格取自角色描述，严禁照搬封面身份。'
+          }
           const buffer = await sharp(ref).png().toBuffer()
           resolvedReferenceImages.push('data:image/png;base64,' + buffer.toString('base64'))
           imagePrompt += '\n最后一张参考图仅用于匹配绘制媒介、用光、配色与材质。主体、造型、构图遵循本次资产描述，不复制参考中的人物或物件。'

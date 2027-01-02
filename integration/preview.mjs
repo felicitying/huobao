@@ -90,9 +90,9 @@ try {
   await page.locator('.project-name').first().waitFor()
   assert.equal(await page.locator('.project-name').count(),samples.length)
   await page.evaluate(async()=>{
-    for (const s of window.huobaoStyles) await Promise.all((s.pending?['cover']:['cover','character','scene','prop']).map(async role=>{
+    for (const s of window.huobaoStyles) await Promise.all((s.verifiedRoles?['cover',...s.verifiedRoles]:['cover','character','scene','prop']).map(async role=>{
       const img=new Image()
-      img.src='/huobao/styles/'+s.value+'-'+role+'.webp'
+      img.src=s.verifiedRoles&&role!=='cover'?'/huobao/acceptance/results/'+s.value+'/'+role+'.webp':'/huobao/styles/'+s.value+'-'+role+'.webp'
       await img.decode()
     }))
   })
@@ -102,10 +102,13 @@ try {
     await page.locator(selector).first().waitFor()
     if(i===1){
       await page.locator('.assets-grid .asset-name').first().waitFor()
-      assert.equal(await page.locator('.assets-grid .asset-name').count(),samples.reduce((n,s)=>n+(s.verified?s.verified.assets.filter(a=>a.completed).length:s.pending?0:3),0))
+      assert.equal(await page.locator('.assets-grid .asset-name').count(),samples.reduce((n,s)=>n+(s.verified?s.verified.assets.filter(a=>a.completed).length:3),0))
     }
   }
-  await page.locator('.gallery-card').first().click()
+  // A newly promoted project may have saved its script before receiving any images.
+  const firstReady=samples.find(s=>s.verified?.assets.some(a=>a.completed))
+  assert.ok(firstReady)
+  await page.locator('.gallery-card').filter({has:page.getByText('原文实测 · '+firstReady.name,{exact:true})}).first().click()
   await page.locator('.page-tabs .tab-btn').nth(1).click()
   await page.locator('.asset-card img, .character-asset-card img').first().waitFor()
   const prompt = await page.locator('.asset-final-prompt').first().getAttribute('title')
@@ -115,6 +118,18 @@ try {
   await page.locator('.studio').waitFor()
   await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/')
   await page.locator('.head-actions .btn-primary').click()
+  for(const s of samples.filter(s=>s.verifiedRoles)){
+    await page.locator('[data-style="'+s.value+'"]').click()
+    const thumbs=page.locator('.thumbs button')
+    assert.equal(await thumbs.count(),4)
+    assert.equal(await page.locator('.thumbs button:disabled').count(),3-s.verifiedRoles.length)
+    for(const role of s.verifiedRoles){
+      await thumbs.nth(['cover','character','scene','prop'].indexOf(role)).click()
+      const hero=page.locator('.hero img')
+      await hero.evaluate(img=>img.decode())
+      assert.ok((await hero.getAttribute('src')).endsWith('/acceptance/results/'+s.value+'/'+role+'.webp'))
+    }
+  }
   const firstTile=page.locator('[data-style="3d"]')
   assert.ok((await firstTile.boundingBox()).height>75)
   await page.locator('[data-style="film-56"]').click()
