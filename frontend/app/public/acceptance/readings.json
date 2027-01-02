@@ -191,6 +191,24 @@
       "quote": "When the girl returned, some hours later, she carried a tray, with a cup of fragrant tea steaming on it",
       "url": "https://www.gutenberg.org/files/289/old/old-2024-11-30/289-h/289-h.htm",
       "focus": "送茶姑娘，暖色厨房，茶杯"
+    },
+    {
+      "title": "《西游记百回详注》第二十回",
+      "quote": "亂石叢中，取出兩口赤銅刀，轉身迎鬥。",
+      "url": "https://zh.wikisource.org/wiki/西遊記百回詳注/20",
+      "focus": "虎先锋（虎妖），黄风岭乱石坡，成对赤铜刀（同一组道具）"
+    },
+    {
+      "title": "罗贯中《三国演义》第四十二回",
+      "quote": "見張飛挺矛立馬於橋上",
+      "url": "https://zh.wikisource.org/wiki/三國演義/第042回",
+      "focus": "张飞，长坂桥，丈八蛇矛。保留坐骑，作为独立动物资产登记"
+    },
+    {
+      "title": "鲁迅《药》",
+      "quote": "老栓接了，抖抖的装入衣袋，又在外面按了两下",
+      "url": "https://zh.wikisource.org/zh-hans/药",
+      "focus": "华老栓，破晓前茶馆内屋，一包洋钱"
     }
   ],
   "cases": {
@@ -281,6 +299,15 @@
     "live-doc": 9,
     "ink-chinese": 0,
     "paint-watercolor": 12,
-    "2d-chibi": 22
+    "2d-chibi": 22,
+    "3d-family": 11,
+    "live-daily": 7,
+    "live-period-film": 6,
+    "live-wasteland": 15,
+    "2d-motion-comic": 0,
+    "3d-jade": 2,
+    "3d-myth": 32,
+    "3d-war": 33,
+    "3d-daily": 34
   }
 }

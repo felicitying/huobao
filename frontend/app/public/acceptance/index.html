@@ -65,6 +65,7 @@ async function start(){
    const status=result?.complete?(result.review?.status||'待看图'):result?'未完成':'待运行'
    return {...s,source,status}
  })
+ rows.sort((a,b)=>(a.priority??Infinity)-(b.priority??Infinity))
  const done=rows.filter(r=>r.result?.complete).length
  const audited=rows.filter(r=>r.result?.audit).length
  const reviewed=rows.filter(r=>r.result?.review).length

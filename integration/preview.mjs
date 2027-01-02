@@ -33,7 +33,8 @@ for (const lang of ['zh','en','ko','ja']) {
   catalog[lang] = {prompts, skills}
 }
 const samples = JSON.parse(await readFile('frontend/app/style-samples.json','utf8'))
-assert.equal(samples.filter(s=>s.priority).length,12)
+const ranks=samples.filter(s=>s.priority).map(s=>s.priority).sort((a,b)=>a-b)
+assert.deepEqual(ranks,Array.from({length:16},(_,i)=>i+1))
 const readings = JSON.parse(await readFile(root + '/acceptance/readings.json','utf8'))
 const checks = []
 const audits=JSON.parse(await readFile('integration/inventory.json','utf8'))
@@ -89,7 +90,7 @@ try {
   await page.locator('.project-name').first().waitFor()
   assert.equal(await page.locator('.project-name').count(),samples.length)
   await page.evaluate(async()=>{
-    for (const s of window.huobaoStyles) await Promise.all(['cover','character','scene','prop'].map(async role=>{
+    for (const s of window.huobaoStyles) await Promise.all((s.pending?['cover']:['cover','character','scene','prop']).map(async role=>{
       const img=new Image()
       img.src='/huobao/styles/'+s.value+'-'+role+'.webp'
       await img.decode()
@@ -101,7 +102,7 @@ try {
     await page.locator(selector).first().waitFor()
     if(i===1){
       await page.locator('.assets-grid .asset-name').first().waitFor()
-      assert.equal(await page.locator('.assets-grid .asset-name').count(),samples.reduce((n,s)=>n+(s.verified?s.verified.assets.filter(a=>a.completed).length:3),0))
+      assert.equal(await page.locator('.assets-grid .asset-name').count(),samples.reduce((n,s)=>n+(s.verified?s.verified.assets.filter(a=>a.completed).length:s.pending?0:3),0))
     }
   }
   await page.locator('.gallery-card').first().click()

@@ -133,7 +133,7 @@ async function run(page,s){
   }
   active={dir,row,supplement}
   stage='rewrite'
-  const message='先读取本集原文，改写为10秒中文独幕短剧并调用 save_script 保存。只要一名可见角色、一个具体地点、一件会触发转折且需要特写的关键道具，明确写出名称。只写一个人物的动作，不能加路人、群众或第二个声音。必须给唯一关键道具独立特写，写出其外形和一个被发现的异常细节，并让这个细节直接改变主人公的下一步行动。不要写其他手持物。保留原文核心动作与因果，外文译成中文。保留原作人物、时代和地点，不添加画风要求，不写闪回或分镜。'
+  const message='先读取本集原文，改写为10秒中文独幕短剧并调用 save_script 保存。只要一名可见角色、一个具体地点、一件会触发转折且需要特写的关键道具，明确写出名称。只写一个人物的动作，不能加路人、群众或第二个声音。必须给唯一关键道具独立特写，写出其外形和一个被发现的异常细节，并让这个细节直接改变主人公的下一步行动。不要写其他手持物。保留原文核心动作与因果，外文译成中文。保留原作人物、时代和地点，不添加画风要求，不写闪回或分镜。'+(mode==='priority'?'原著上下文（角色、地点、关键物件）：'+source.focus+'。不擅自改名，不添加新物品。成套物品保持原数量并作为一组特写。':'')
   if(prev){
     row.previous=[...(prev.previous||[]),{run:prev.run,failure:prev.failure,assets:prev.assets,extracted:prev.extracted}]
     await api(path,{script_content:prev.script},'PUT')
@@ -268,7 +268,10 @@ try{
     const part=Number(process.env.STYLE_PART||0)
     ensure(Number.isInteger(part)&&part>=0&&part<21,'part')
     const requested=recheck?.styles||[]
-    const batch=mode==='priority'?list.filter(s=>s.priority).slice(part*3,part*3+3):mode==='repair'?list.filter(s=>requested.includes(s.value)).slice(part*3,part*3+3):mode==='pilot'?list.slice(24,25):list.slice(25+part*3,28+part*3)
+    const priority=list.filter(s=>s.priority)
+    const targets=req.styles
+    if(mode==='priority'&&targets)ensure(Array.isArray(targets)&&targets.length<=4&&new Set(targets).size===targets.length&&targets.every(id=>priority.some(s=>s.value===id)),'priority-selection')
+    const batch=mode==='priority'?(targets?priority.filter(s=>s.value===targets[part]):priority.slice(part*3,part*3+3)):mode==='repair'?list.filter(s=>requested.includes(s.value)).slice(part*3,part*3+3):mode==='pilot'?list.slice(24,25):list.slice(25+part*3,28+part*3)
     for(const s of batch){
       reason='unexpected'
       console.log('START',s.value)

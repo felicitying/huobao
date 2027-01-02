@@ -378,7 +378,7 @@ async function load() {
   try {
     const [res, presets] = await Promise.all([dramaAPI.list(), stylePresetAPI.list()])
     dramas.value = res.items || []
-    stylePresets.value = presets || []
+    stylePresets.value = [...(presets || [])].sort((a,b) => (priorityStyles.get(a.value) ?? Infinity) - (priorityStyles.get(b.value) ?? Infinity))
     if (!form.value.style && stylePresets.value.length) {
       form.value.style = stylePresets.value[0].value
     }

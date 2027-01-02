@@ -25,9 +25,9 @@
       episodes:[{ id, drama_id:id, episode_number:1, title:s.name, resolution:'720p',
         content:s.source, script_content:s.script, segment_duration_sec:10, duration:10,
         status:'draft', created_at:date, storyboards:[] }],
-      characters:v?entries('character'):[{...asset('character',s.appearance+'，单人全身，素色背景'), name:s.who,role:'主角',appearance:s.appearance,stylings:[]}],
-      scenes:v?entries('scene'):[{...asset('scene',s.place+'，'+s.description+'，空镜'),location:s.place,prompt:s.description}],
-      props:v?entries('prop'):[{...asset('prop',s.prop+'，单件，素色背景'),name:s.prop,description:s.prop}]
+      characters:v?entries('character'):s.pending?[]:[{...asset('character',s.appearance+'，单人全身，素色背景'), name:s.who,role:'主角',appearance:s.appearance,stylings:[]}],
+      scenes:v?entries('scene'):s.pending?[]:[{...asset('scene',s.place+'，'+s.description+'，空镜'),location:s.place,prompt:s.description}],
+      props:v?entries('prop'):s.pending?[]:[{...asset('prop',s.prop+'，单件，素色背景'),name:s.prop,description:s.prop}]
     }
   }
   const load = () => JSON.parse(sessionStorage.getItem(key) || 'null') ?? samples.map(seed)

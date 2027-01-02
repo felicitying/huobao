@@ -23,7 +23,7 @@
             <img :src="url(modelValue,active)" :alt="selected.name+' · '+labels[active]">
             <span>⤢</span>
           </button>
-          <div class="thumbs">
+          <div v-if="!sample.pending" class="thumbs">
             <button type="button" v-for="(title,k) in labels" :key="k" :aria-pressed="active===k" @click="active=k">
               <img :src="url(modelValue,k)" alt="">{{title}}
             </button>
@@ -31,11 +31,12 @@
         </template>
         <h3>{{selected.name}}</h3>
         <p>{{selected.description}}</p>
-        <p v-if="sample?.assetPrompts">本组按火宝任务请求现场出图，由 ChatGPT 转接生成。</p>
+        <p v-if="sample?.sourceTitle">{{sample.pending ? "等待云端试拍" : "角色、场景、道具来自云端实测"}}</p>
+        <p v-else-if="sample?.assetPrompts">本组按火宝任务请求现场出图，由 ChatGPT 转接生成。</p>
         <details v-if="sample"><summary>查看测试原文与提取结果</summary>
           <p>{{sample.source}}</p><p>{{sample.script}}</p>
           <p>{{sample.who}} · {{sample.place}} · {{sample.prop}}</p>
-          <small>原创短篇样本 · 图片为风格参考，实际输出取决于模型。</small>
+          <small>{{sample.sourceTitle || "原创短篇样本"}} · 图片为风格参考，实际输出取决于模型。</small>
         </details>
         <div v-if="zoom && sample" class="zoom" @click.self="zoom=false" @keydown.esc.stop="zoom=false">
           <button type="button" @click="zoom=false" autofocus>关闭 ×</button>

@@ -3,6 +3,10 @@ import { stripCharacterSheetLayout, withCharacterSheetLayout } from './character
 export type AssetRole = 'character' | 'scene' | 'prop'
 
 const media: Record<string,string> = {
+  '3d-jade':'通透仙侠三维动画，青白反光、柔亮金边、轻薄材质。玉质仅用于剧本指定的玉器。',
+  '3d-myth':'暗金神怪三维动画，冷墨暗部、暖色轮廓光、雕塑感剪影，毛发与金属分别着色。',
+  '3d-war':'历史军武半写实CG，克制的冷暖侧光、磨损与尘土，维持建模感，禁用超自然辉光。',
+  '3d-daily':'生活向三维国漫，简化体块与自然漫反射，场景及小物亦须保留动画建模感，禁止真人照片。',
   '3d':'半写实国漫三维建模，保留雕塑感体块、发束分组、层次分明的材质与体积光，拒绝真人照片。',
   anime:'日系二维赛璐璐，边线清晰，阴影为硬边色块，物件也用相同线宽与高光。',
   ghibli:'手绘水粉动画，温暖散射光，轮廓柔和，保留手绘笔触。',
