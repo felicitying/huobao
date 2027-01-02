@@ -142,7 +142,7 @@ export function importAcceptance(){
       const pilotFile=path.join(root,'jade','project.json')
       if(fs.existsSync(pilotFile)){
         type Board={storyboard_number:number;scene_id:number;character_ids:number[];prop_ids:number[];title:string;
-          location:string;time:string;description:string;video_prompt:string;shot_type:string;angle:string;movement:string;atmosphere:string;grid?:string;legacyGrid?:string;clip?:string}
+          location:string;time:string;description:string;video_prompt:string;shot_type:string;angle:string;movement:string;atmosphere:string;image_prompt?:string;result?:string;grid?:string;legacyGrid?:string;clip?:string}
         type Pilot=Omit<RecordData,'assets'>&{title:string;cut?:number;assets:(Item&{id:number;file?:string})[];boards:Board[]}
         const pilot:Pilot=JSON.parse(fs.readFileSync(pilotFile,'utf8'))
         const key='jade-pilot-v2'
@@ -184,6 +184,12 @@ export function importAcceptance(){
               }
               for(const row of tx.select().from(schema.storyboards).where(eq(schema.storyboards.episodeId,ep.id)).all()){
                 const board=pilot.boards.find(b=>b.storyboard_number===row.storyboardNumber)
+                if(!row.deletedAt && board && row.description===board.description && row.videoPrompt===board.video_prompt &&
+                  ((!row.imagePrompt && board.image_prompt) || (!row.result && board.result))){
+                  tx.update(schema.storyboards).set({imagePrompt:row.imagePrompt||board.image_prompt,
+                    result:row.result||board.result}).where(eq(schema.storyboards.id,row.id)).run()
+                  changed=true
+                }
                 if(!row.deletedAt && board?.grid && board.legacyGrid &&
                   row.composedImage==='static/images/acceptance/jade-pilot-'+board.legacyGrid &&
                   row.description===board.description && row.videoPrompt===board.video_prompt){
@@ -233,7 +239,7 @@ export function importAcceptance(){
             const storyboardId=getInsertId(tx.insert(schema.storyboards).values({...dates,episodeId,storyboardNumber:b.storyboard_number,
               sceneId:lookup('scene',b.scene_id),title:b.title,description:b.description,location:b.location,time:b.time,
               angle:b.angle,shotType:b.shot_type,movement:b.movement,atmosphere:b.atmosphere,duration:30,
-              videoPrompt:b.video_prompt,composedImage:media(b.grid),videoUrl:media(b.clip)}).run())
+              imagePrompt:b.image_prompt,result:b.result,videoPrompt:b.video_prompt,composedImage:media(b.grid),videoUrl:media(b.clip)}).run())
             for(const n of b.character_ids)tx.insert(schema.storyboardCharacters).values({storyboardId,characterId:lookup('character',n)}).run()
             for(const n of b.prop_ids)tx.insert(schema.storyboardProps).values({storyboardId,propId:lookup('prop',n)}).run()
           }

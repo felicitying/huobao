@@ -126,6 +126,13 @@ try {
       assert.ok((await grid.boundingBox()).height >= 160)
       assert.ok(await grid.locator('xpath=ancestor::div[contains(@class,"ws-editor-col")]').count())
       if (board.gridRatio === '16:9') assert.ok(await grid.evaluate(img=>img.naturalWidth*9===img.naturalHeight*16))
+      if (board.image_prompt) {
+        await page.getByRole('button',{name:'九格与衔接设置'}).click()
+        const notes=page.locator('.direction-dialog[open] textarea')
+        assert.equal(await notes.first().inputValue(),board.image_prompt)
+        assert.equal(await notes.last().inputValue(),board.result)
+        await page.keyboard.press('Escape')
+      }
       await modes.last().click()
       await page.locator('.nle-prompt-pane').waitFor()
       assert.equal(await grid.count(),0)

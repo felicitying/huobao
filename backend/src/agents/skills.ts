@@ -37,11 +37,11 @@ try {
 
 /** 每个 Agent 注册的 skill 目录（相对 workspace/skills/，含子规范目录；目录名需符合 Agent Skills 规范：小写+连字符） */
 const AGENT_SKILL_MAP: Record<string, string[]> = {
-  script_rewriter: ['script-rewriter'],
-  extractor: ['extractor'],
-  storyboard_breaker: ['storyboard-breaker'],
-  storyboard_optimizer: ['storyboard-optimizer'],
-  prompt_generator: ['prompt-generator'],
+  script_rewriter: ['script-rewriter', 'episode-continuity'],
+  extractor: ['extractor', 'episode-continuity'],
+  storyboard_breaker: ['storyboard-breaker', 'episode-continuity'],
+  storyboard_optimizer: ['storyboard-optimizer', 'episode-continuity'],
+  prompt_generator: ['prompt-generator', 'episode-continuity'],
 }
 
 /** 每个 Agent 的 Workspace（filesystem 工作目录 + 原生技能注册）

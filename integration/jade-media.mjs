@@ -1,3 +1,4 @@
+import { sheetRequest, gridVideoRequest, canMatchFrame } from '../frontend/app/utils/shot-production.js'
 import { mkdir, writeFile, copyFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -61,16 +62,11 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run,v
       if(b.gridRatio==='16:9' || b.wideAttempt)continue
       ensure(refs.length===1+b.character_ids.length+b.prop_ids.length,'missing-bound-assets')
       ensure(b.grid==='grid-'+(i+1)+'.webp','unexpected-grid')
-      const beats=i===0
-        ? '手掌穿过石阶，魂影握拳，师父俯问，哪吒低头，肩颤，抬眼含泪，掌心散光，师父下阶虚托，洞口童子转身离去。'
-        : '首行左：童子捧两枝莲花三片荷叶入洞。首行中：童子放下花叶。首行右：真人分瓣布阵。中行左：双手折梗托叶。中行中：一粒金丹入莲心。中行右：哪吒化光入莲。末行左：花瓣合拢。末行中：全身莲衣的哪吒跃出。末行右：实手按石阶握住一粒石屑。'
-      const continuity='哪吒为英气的少年男弟子，双髻红眉印，粉白莲瓣交领长衣，左侧跪地。右侧太乙真人是白眉长须、玉簪高髻、月白鹤氅的清瘦老道。金霞童子圆脸双丫髻，青灰短衫长裤，只在指定格出现。洞口在右后方，清晨暖光。哪吒魂体与实体绝不同框。人物均完整着装。'
-      const prompt='固定横版16:9，3列3行，严格九格，每格都为横向电影构图，各格等尺寸满幅，按从左到右、从上到下的时间顺序，保持人物和服饰、洞府方位与色光一致。参考图只提供造型，严禁复制四视图、空白面孔、多人重复、字幕、文字、编号。传统神话原创造型，全程完整着装。'+continuity+'从第二张参考图开始依次为'+refs.map(a=>a.name).join('、')+'。九格分别画：'+beats
       const reference_images=await Promise.all(refs.map(a=>reference(a.file)))
       step('wide grid '+(i+1))
       b.wideAttempt=run
       await save()
-      const task=await api('/tasks',{type:'image',frame_type:'storyboard_grid',drama_id,storyboard_id:live[i],prompt,size:'1920x1080',reference_images})
+      const task=await api('/tasks',sheetRequest(drama_id,{...b,id:live[i]},reference_images))
       const done=await poll(()=>taskDone(task.id),1200000)
       const file='grid-'+(i+1)+'-wide.webp'
       await sharp(await bytes(done.local_path||done.localPath)).webp({quality:95}).toFile(join(folder,file))
@@ -98,15 +94,14 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run,v
       await api('/storyboards/'+live[0],{video_url:'static/videos/'+first.clip},'PUT')
     }
     const storyboard_id=live[i]
-    const continuity=i===0?'镜头一开始就是指尖穿入石阶，哪吒从头到尾是有青白透光边缘的魂影，师父与童子始终实体。最后一句在第29秒前完整说完。尾秒跟拍背向镜头的青衣童子走向洞口，袖口从右向左极近掠过，最后一帧青灰布料自然遮满全画，保留衣料摩擦和山风，不黑场。':'从青衣童子进洞开始。两枝粉白莲花、三片荷叶、一粒金丹。唯一魂影入莲后消失，莲破才出现一个有实体的哪吒。'
-    const prompt=continuity+'清透三维国漫。参考图从左向右逐行读，只用作动作次序、脸型和光色参考。开场直接进入第一个动作。以35mm视角在洞内建立左徒右师轴线，柔暖右后光，体积雾克制。切镜须有视线或动作动机，呼吸和目光先于台词。少年清亮略颤，师父低沉温和，普通话，洞内短混响，声音无削波。仅输出完整单幅动态画面，参考图只用于角色造型和场景连续，禁止出现网格、拼图、字幕、音乐。全程完整着装。仅保留中文对白与环境音。\n'+b.video_prompt
-    const reference_image_urls=[await reference(b.grid)]
+    const request=gridVideoRequest(drama_id,{...b,id:storyboard_id},await reference(b.grid),'9:16',
+      canMatchFrame(p.boards[i-1],b,plan.protocol||plan.provider))
     step('video '+(i+1))
     b.videoRun=run
     await save()
-    const task=await api('/tasks',{type:'video',continue_previous:i===1,drama_id,storyboard_id,prompt,duration:30,aspect_ratio:'9:16',resolution:'720p',generate_audio:true,reference_image_urls})
+    const task=await api('/tasks',{...request,resolution:'720p'})
     const tasks=task.split?.task_ids||[task.id]
-    b.videoRequest=prompt
+    b.videoRequest=request.prompt
     await save()
     ensure(tasks.length===plan.parts.length,'plan-mismatch')
     const result=await poll(async()=>{

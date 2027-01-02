@@ -16,7 +16,7 @@ const ffprobe = process.env.FFPROBE_BIN || 'ffprobe'
 const path = join(dir,'sample.mp4')
 execFileSync(ffmpeg,['-v','error','-f','lavfi','-i','testsrc2=size=180x320:rate=12','-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-t','10','-c:v','libx264','-c:a','aac',path])
 let images=0, calls=0, files=0, browser
-const videos=[], gridSizes=[]
+const videos=[], gridSizes=[], rulesSeen=new Set()
 const source='少年走进山洞，俯身拾起一枝莲花。'
 const rows = {
   characters:{ name:'少年', appearance:'黑发，白衣',role:'主角' },
@@ -28,7 +28,7 @@ const steps=[
   ['read_episode_script',{}],['save_script',{content:'## S01 山洞 清晨\n'+source}],null,
   ...Object.entries(rows).flatMap(([kind,a])=>[['read_script_for_extraction',{}],['read_existing_'+kind,{}],['save_dedup_'+kind,{[kind]:[a]}],null]),
   ['read_storyboard_context',{}],['save_storyboards',{replace_existing:true,storyboards:shots}],null,
-  ['read_storyboard_context',{}],...shots.map(s=>['update_storyboard',{storyboard_id:s.shot_number,video_prompt:source+' 保持动作方向'}]),null,
+  ['read_storyboard_context',{}],...shots.map(s=>['update_storyboard',{storyboard_id:s.shot_number,video_prompt:'[0-3秒]走近\n[3-6秒]弯腰\n[6-10秒]'+source+' 保持动作方向'}]),null,
   ...Object.keys(rows).flatMap(kind=>[['read_'+kind,{}],['save_'+kind.slice(0,-1)+'_final_prompt',{[kind.slice(0,-1)+'_id']:1,prompt:source}],null])
 ]
 const provider=createServer(async(req,res)=>{
@@ -38,6 +38,7 @@ const provider=createServer(async(req,res)=>{
   const send=data=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data))}
   if(req.url==='/v1/chat/completions'){
     const step=steps.shift()
+    if (step && raw.toString().includes('本集制作约定')) rulesSeen.add(step[0])
     const message={role:'assistant',content:step?null:'完成'}
     if(step){
       const [name,args]=step
@@ -121,6 +122,8 @@ try {
     assert.equal(images,0)
     await produceEpisode(api,opts)
   }
+  for (const tool of ['save_script','save_dedup_characters','save_storyboards','update_storyboard','save_character_final_prompt'])
+    assert.ok(rulesSeen.has(tool),'Missing general production instructions at '+tool)
   assert.deepEqual(gridSizes,['16:9','16:9'])
   assert.ok(videos[1].frame_start)
   await produceEpisode(api,opts)

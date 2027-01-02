@@ -276,3 +276,27 @@ test('episode topbar exposes a 配置 button linking to /settings without changi
     assert.deepEqual(missing, [], `StudioTopbar.vue uses keys missing from ${lang}.json: ${missing.join(', ')}`)
   }
 })
+
+import { canMatchFrame, sheetRequest, gridVideoRequest, timelineIssues } from '../app/utils/shot-production.js'
+test('continuity rules apply to unrelated styles without leaking pilot details', () => {
+  const seed=JSON.parse(read('../app/public/jade/project.json'))
+  for (const b of seed.boards) assert.deepEqual(timelineIssues(b),[])
+  assert.equal(canMatchFrame(seed.boards[0],seed.boards[1],'hxyyds'),false)
+  assert.equal(canMatchFrame(seed.boards[1],seed.boards[2],'hxyyds'),false)
+  for (const [name,ratio] of [['校园清晨','9:16'],['雨夜修车铺','16:9'],['荒原驿站','9:16']]){
+    const s={id:3,scene_id:4,duration:10,description:name,video_prompt:'[0-3秒]推门\n[3-6秒]停步\n[6-10秒]抬头'}
+    const grid=sheetRequest(1,s,['a','b'])
+    assert.equal(grid.size,'1920x1080')
+    assert.equal(grid.frame_type,'storyboard_grid')
+    assert.ok(grid.prompt.includes(name))
+    assert.deepEqual(timelineIssues(s),[])
+    assert.ok(timelineIssues({...s,video_prompt:'[0-3秒]走\n[5-10秒]停'}).length)
+    assert.ok(timelineIssues({...s,video_prompt:'[0-3秒]走\n[2-10秒]停'}).length)
+    assert.equal(canMatchFrame(s,s,'hxyyds'),true)
+    assert.equal(canMatchFrame(s,{...s,time:'翌日',description:'时间跳切'},'hxyyds'),false)
+    const video=gridVideoRequest(1,s,'sheet.webp',ratio,true)
+    assert.equal(video.aspect_ratio,ratio)
+    assert.deepEqual(video.reference_image_urls,['sheet.webp'])
+    assert.doesNotMatch(grid.prompt+video.prompt,/哪吒|青玉|莲花/)
+  }
+})

@@ -1,3 +1,4 @@
+import { sheetRequest, gridVideoRequest, canMatchFrame, timelineIssues } from './shot-production.js'
 // The server owns saved work. A poll may repeat a GET, never a paid POST.
 const kinds = ['characters', 'scenes', 'props']
 const labels = { characters: '角色', scenes: '场景', props: '道具' }
@@ -67,18 +68,20 @@ export async function produceEpisode(api, options) {
   }
   if (!shots.length) {
     step('拆分镜头')
-    await chat('storyboard_breaker', '读取 read_storyboard_context，按剧本顺序拆分并保存，逐段绑定出镜角色、场景与道具 ID，写全 video_prompt。每段 2–4 镜，最后动作和下一段首帧承接，覆盖原作结尾。')
+    await chat('storyboard_breaker', '读取 read_storyboard_context，按剧本顺序拆分并保存，逐段绑定出镜角色、场景与道具 ID，写全 video_prompt。另在 result 中记录接剪状态与时间跳切，image_prompt 记录九个依次发生的视觉瞬间。每段 2–4 镜，最后动作和下一段首帧承接，覆盖原作结尾。')
     shots = await boards()
     check(shots.length, '没有生成分镜')
     await submit(ep + '/snapshots', { type: 'storyboards', label: '一键制作 · 优化前' })
     step('优化分镜与衔接')
-    await chat('storyboard_optimizer', '原地逐段调用 update_storyboard 优化 description、video_prompt。保留段数、时长与绑定。核对动作落点、视线、轴线、光向、服装、道具位置与段间对白接续，禁止动作重演。')
+    await chat('storyboard_optimizer', '原地逐段调用 update_storyboard 优化 description、video_prompt。保留段数、时长与绑定。对照 original_ending 和标准剧本核对收尾，修正因果遗漏。逐段校验时间从零连续到结束，核对动作落点、视线、轴线、光向、服装、道具与对白接续。同步更新 image_prompt 九个关键瞬间，result 写明跳切或接剪动作。')
     const optimized = await boards()
     check(shots.length === optimized.length && shots.every((s,i) => s.id === optimized[i].id), '优化改变了原分镜结构，已暂停')
     shots = optimized
   }
   check(!count || shots.length === count, '分镜数量与本集设置不符，请核对分镜')
   check(shots.length, '当前没有可制作的分镜')
+  const flagged = shots.find(s => s.result?.trim().startsWith('【待核对】'))
+  check(!flagged, '分镜 ' + flagged?.storyboard_number + ' · ' + flagged?.result + '。请在九格与衔接设置中核对')
   const selected = limit ? shots.slice(0, limit) : shots
   const pending = selected.filter(s => !videoOf(s))
   const inventory = new Map()
@@ -98,8 +101,8 @@ export async function produceEpisode(api, options) {
       check(!styling || imageOf(item), '请先补齐指定造型图')
       items.push(imageOf(item))
     }
-    include('scenes', shot.scene_id)
     for (const id of shot.character_ids || []) include('characters', id)
+    include('scenes', shot.scene_id)
     for (const id of shot.prop_ids || []) include('props', id)
     return [...new Set(items)]
   }
@@ -113,7 +116,9 @@ export async function produceEpisode(api, options) {
     check(s.storyboard_number === i+1 && s.duration > 0 && (!duration || s.duration === duration), '分镜顺序或时长不符合本集设置')
     if (videoOf(s)) continue
     check(s.video_prompt?.trim(), '分镜 ' + (i+1) + ' 缺少视频提示词')
-    if (!gridOf(s)) references(s)
+    const issues = timelineIssues(s)
+    check(!issues.length, '分镜 ' + (i+1) + ' · ' + issues.join('，') + '。请先优化时间轴')
+    references(s)
     const plan = await submit('/tasks/video-plan', { ...video, duration: s.duration })
     check(plan.parts?.length && plan.parts.reduce((n,p) => n + Number(p.duration),0) === s.duration, '视频时长计划异常')
     parts += plan.parts.length
@@ -152,9 +157,7 @@ export async function produceEpisode(api, options) {
     const refs = references(s)
     check(refs.length && refs.every(Boolean), '参考图缺失')
     guard(await tasks(), shotMatch(s,'image'))
-    const job = await submit('/tasks', { ...image, type:'image', frame_type:'storyboard_grid', drama_id:dramaId,
-      storyboard_id:s.id, prompt:[s.description,s.video_prompt].filter(Boolean).join('\n'),
-      size:'1920x1080', reference_images:refs })
+    const job = await submit('/tasks', { ...image, ...sheetRequest(dramaId,s,refs) })
     await waitTask(job.id)
     Object.assign(s,(await boards()).find(b => b.id === s.id))
     check(gridOf(s), '九宫格未写回，已暂停')
@@ -165,10 +168,8 @@ export async function produceEpisode(api, options) {
     step('生成视频 · 分镜 ' + (i+1))
     guard(await tasks(), shotMatch(s,'video'))
     const plan = plans.get(s.id)
-    const job = await submit('/tasks', { ...video, type:'video', drama_id:dramaId, storyboard_id:s.id,
-      continue_previous:i > 0 && (plan.protocol || plan.provider) === 'hxyyds',
-      prompt:'九宫格按行读取，仅参考造型、动作和构图。连续单幅画面，承接上段动作与光向，禁止重演、网格、字幕及配乐。保留对白与环境声。\n'+s.video_prompt,
-      reference_image_urls:[gridOf(s)], generate_audio:true, aspect_ratio:ratio, duration:s.duration })
+    const continuation = canMatchFrame(selected[i-1],s,plan.protocol || plan.provider)
+    const job = await submit('/tasks', { ...video, ...gridVideoRequest(dramaId,s,gridOf(s),ratio,continuation) })
     const ids = job.split?.task_ids || [job.id]
     check(ids.length === plan.parts.length, '实际拆分数量变动，请核查任务')
     for (const id of ids) await waitTask(id)

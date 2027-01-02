@@ -58,6 +58,13 @@
     const existing = jade && saved.find(p => p.id === 98001)
     if (existing) {
       const current = pilot(jade)
+      for (const shot of existing.episodes[0]?.storyboards || []) {
+        const fresh = current.episodes[0].storyboards.find(s => s.id === shot.id)
+        if (fresh && shot.description === fresh.description && shot.video_prompt === fresh.video_prompt) {
+          shot.image_prompt ??= fresh.image_prompt
+          shot.result ??= fresh.result
+        }
+      }
       for (const kind of ['characters','scenes','props']) {
         for (const asset of existing[kind] || []) {
           const fresh = current[kind].find(a => a.id === asset.id)

@@ -828,6 +828,15 @@
                   </div>
 
                   <div v-if="selectedSb" class="grid-tools">
+                    <button class="btn btn-sm" type="button" @click="directionDialog.showModal()">九格与衔接设置</button>
+                    <dialog ref="directionDialog" class="production-dialog direction-dialog">
+                      <h2>分镜 {{ selectedVideoTaskNumber }} · 九格与衔接</h2>
+                      <p>九格画面按从左到右、从上到下排列。留空时使用本段画面描述和视频提示词。</p>
+                      <textarea class="textarea" rows="8" :value="selectedSb.image_prompt || ''" placeholder="九个关键瞬间" @change="updateField(selectedSb,'image_prompt',$event.target.value)" />
+                      <p>写明上一段的动作落点、光向和持物变化。出现时间跳切时，写上「时间跳切」以停用自动尾帧接续。</p>
+                      <textarea class="textarea" rows="3" :value="selectedSb.result || ''" placeholder="衔接与结尾" @change="updateField(selectedSb,'result',$event.target.value)" />
+                      <footer><span>修改后不会自动重绘</span><button class="btn btn-sm" @click="directionDialog.close()">关闭</button></footer>
+                    </dialog>
                     <button class="btn btn-sm" :disabled="gridBusy.includes(selectedSb.id)" @click="generateGrid(selectedSb)">
                       {{ gridBusy.includes(selectedSb.id) ? '九宫格生成中…' : gridPath(selectedSb) ? '重新生成九宫格' : '生成九宫格' }}
                     </button>
@@ -1574,6 +1583,7 @@ import {
   Link2, AtSign, Sparkles, Check, CheckCircle2, BookOpen,
   Lock, SlidersHorizontal, AlertTriangle,
 } from 'lucide-vue-next'
+import { sheetRequest, gridVideoRequest, canMatchFrame } from '~/utils/shot-production.js'
 import { produceEpisode } from '~/utils/episode-production.js'
 import { api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, sceneAPI, propAPI, taskAPI, mergeAPI, aiConfigAPI, uploadAPI } from '~/composables/useApi'
 import { startTour, autoTour } from '~/composables/useTour'
@@ -4563,12 +4573,13 @@ function gotoGenerateRefAsset(asset) {
 }
 
 const gridBusy = ref([])
+const directionDialog = ref(null)
 const gridChoices = ref({})
 const continueShots = ref({})
 function canContinueShot(sb) {
   const cfg = selectedVideoConfig.value
   const prev = sbs.value.find(row => row.storyboard_number === sb.storyboard_number - 1)
-  return (cfg?.protocol || cfg?.provider) === 'hxyyds' && Boolean(prev?.video_url) && !isPendingVideo(prev.id)
+  return canMatchFrame(prev, sb, cfg?.protocol || cfg?.provider) && Boolean(prev?.video_url) && !isPendingVideo(prev.id)
 }
 const gridPath = sb => sb?.composed_image || sb?.composedImage || ''
 const monitorMode = ref('auto')
@@ -4593,13 +4604,12 @@ async function generateGrid(sb) {
   if (!sb || gridBusy.value.includes(sb.id)) return
   if (window.huobaoStyles) return toast.warning('云端样片只可预览，请在本地项目生成九宫格')
   const prompt = [sb.description, sb.video_prompt || sb.videoPrompt].filter(Boolean).join('\n').trim()
-  const refs = getShotReferenceImages(sb)
+  const refs = getShotReferenceImages(sb, true)
   if (!prompt || !refs.length) return toast.warning('请先填写画面描述并绑定至少一张已生成的资产图')
   if (!window.confirm('用当前分镜和 ' + refs.length + ' 张参考图生成一张 16:9 横版九宫格？将调用图片模型，成功后替换此分镜的旧图。')) return
   gridBusy.value.push(sb.id)
   try {
-    const task = await taskAPI.generate({type:'image', frame_type:'storyboard_grid', storyboard_id:sb.id, drama_id:dramaId,
-      prompt, reference_images:refs, size:'1920x1080',
+    const task = await taskAPI.generate({...sheetRequest(dramaId,sb,refs),
       model:selectedImageModel(),config_id:selectedImageConfigId()})
     delete gridChoices.value[sb.id]
     toast.success('九宫格任务已提交，可在任务列表查看进度')
@@ -4621,17 +4631,18 @@ async function generateGrid(sb) {
 let disposedGrid = false
 onUnmounted(() => { disposedGrid = true })
 
-function getShotReferenceImages(sb) {
+function getShotReferenceImages(sb, sheet = false) {
   const refs = []
   const pushRef = (value) => {
     if (!value || refs.includes(value) || refs.length >= refImageLimit.value) return
     refs.push(value)
   }
   const scene = getStoryboardScene(sb)
-  pushRef(scene?.image_url || scene?.imageUrl)
+  if (!sheet) pushRef(scene?.image_url || scene?.imageUrl)
   for (const char of getStoryboardCharacters(sb)) {
     pushRef(resolveCharacterForStoryboard(sb, char).imageUrl)
   }
+  if (sheet) pushRef(scene?.image_url || scene?.imageUrl)
   for (const prop of getStoryboardProps(sb)) {
     pushRef(prop?.image_url || prop?.imageUrl)
   }
@@ -5298,20 +5309,17 @@ async function genVid(sb, opts = {}) {
     try { await verifyProductionImage(gridPath(sb), '16:9') }
     catch { return toast.warning('九宫格不是有效的 16:9 横图，未提交视频') }
   }
-  const referenceImages = useGrid ? [gridPath(sb)] : getShotReferenceImages(sb)
+  const continuation = Boolean(continueShots.value[sb.id] && canContinueShot(sb))
   const params = {
-    storyboard_id: sb.id,
-    drama_id: dramaId,
-    continue_previous: Boolean(continueShots.value[sb.id] && canContinueShot(sb)),
-    prompt: useGrid ? '九宫格仅作时间顺序与构图参考，输出连续单幅动态画面，禁止拼图、网格、标注和字幕。\n' + (sb.video_prompt || sb.videoPrompt || sb.description || '') : resolveVideoPromptRefs(sb),
-    duration: Number(sb.duration || 10),
-    aspect_ratio: dramaAspectRatio.value,
-    generate_audio: true,
+    ...(useGrid ? gridVideoRequest(dramaId, sb, gridPath(sb), dramaAspectRatio.value, continuation) : {
+      storyboard_id: sb.id, drama_id: dramaId, continue_previous: continuation,
+      prompt: resolveVideoPromptRefs(sb), duration:Number(sb.duration || 10), aspect_ratio:dramaAspectRatio.value,
+      generate_audio:true, reference_image_urls:getShotReferenceImages(sb),
+    }),
     model: selectedVideoModel(),
     config_id: selectedVideoConfigId(),
-    reference_image_urls: referenceImages,
   }
-  if (!params.prompt && !referenceImages.length) {
+  if (!params.prompt && !params.reference_image_urls.length) {
     toast.error(t('episode.vid.needRefOrPrompt'))
     return
   }

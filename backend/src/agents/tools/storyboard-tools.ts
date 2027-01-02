@@ -289,6 +289,7 @@ const readStoryboardContext = createTool({
         result: sb.result || '',
         description: sb.description || '',
         atmosphere: sb.atmosphere || '',
+        image_prompt: sb.imagePrompt || '',
         video_prompt: sb.videoPrompt || '',
       }
     })
@@ -310,7 +311,11 @@ const readStoryboardContext = createTool({
         workflow_constraints: workflowConstraints,
       },
       // 按单镜读取时无需回传整集长剧本，显著降低 Token 消耗与模型耗时
-      ...(targetStoryboardId != null ? {} : { script }),
+      ...(targetStoryboardId != null ? {} : {
+        script,
+        // Give both agents a bounded ending check without resending the whole source on each call.
+        ...(ep.scriptContent && ep.content ? { original_ending: ep.content.trim().slice(-600) } : {}),
+      }),
       characters,
       scenes,
       props,
