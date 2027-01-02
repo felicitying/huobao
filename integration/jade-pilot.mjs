@@ -26,7 +26,7 @@ export async function runPilot(ctx){
   const save=()=>writeFile(join(folder,'project.json'),JSON.stringify(p,null,2)+'\n')
   const drama_id=await create(page,style)
   await api('/dramas/'+drama_id,{title,aspect_ratio:'9:16'},'PUT')
-  const ep=await api('/episodes',{drama_id,title:'莲花重生',segment_duration_sec:30,storyboard_count:3,resolution:phase==='videos'?'1080p':'720p'})
+  const ep=await api('/episodes',{drama_id,title:'莲花重生',segment_duration_sec:30,storyboard_count:3,resolution:'720p'})
   const path='/episodes/'+ep.id
   const chat=(type,message)=>api('/agent/'+type+'/chat',{drama_id,episode_id:ep.id,message})
   const episode=async()=>(await api('/dramas/'+drama_id)).episodes.find(x=>x.id===ep.id)

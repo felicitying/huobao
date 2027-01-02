@@ -43,6 +43,9 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run,r
     const j=await api('/tasks/'+id)
     if(j.status==='failed'){
       const msg=String(j.errorMsg||j.error_msg||'')
+      const code=msg.match(/(?:API error |HTTP |错误 .)([0-9]{3,5})/)?.[1]||'unknown'
+      const tags=['insufficient','credits','points','capacity','invalid','permission','prompt','busy','unsupported','blocked','disabled','resolution','size','limit','file','missing','required','video','frame','task_id','seedance','count','parameter','content','policy','api','image','length','aspect','upload','reference','timeout','quota','concurrent','channel','error','forbidden','payment'].filter(x=>msg.toLowerCase().includes(x))
+      step('provider status '+code+' '+tags.join(',')+' '+msg.replace(/[^\u4e00-\u9fa5，。；：]+/g,' ').trim().slice(0,100))
       const category=/时长|duration|seconds/i.test(msg)?'duration':/参考图|reference|upload/i.test(msg)?'reference':/模型|model/i.test(msg)?'model':issue(msg)
       step('failed '+category+' remote='+!!(j.taskId||j.task_id)+' delivered='+!!(j.resultUrl||j.result_url)+' code='+String(j.errorCode||'').replace(/[^a-z_]/g,'').slice(0,28))
       ensure(false, /并发|繁忙|busy|concurr/i.test(msg)?'capacity':/审核|安全|moderat/i.test(msg)?'moderation':/模型|model/i.test(msg)?'model':issue(msg))
@@ -80,7 +83,10 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run,r
       continue
     }
     ensure(phase==='videos'&&plan&&p.plan.reduce((a,b)=>a+b,0)===30&&p.boards.slice(0,2).every(x=>x.grid),'video-preflight')
-    if(b.videoRun)continue
+    if(b.videoRun){
+      if(i!==0 || revision!==6 || b.clip || b.videoRun!=='53268467654')continue
+      b.rejectedRun=b.videoRun
+    }
     if (i===1 && (revision===5 || !p.boards[0].clip)) break
     if (i===1 && p.boards[0].videoRun===run) break
     const storyboard_id=live[i]
@@ -90,7 +96,7 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run,r
     step('video '+(i+1))
     b.videoRun=run
     await save()
-    const task=await api('/tasks',{type:'video',drama_id,storyboard_id,prompt,duration:30,aspect_ratio:'9:16',resolution:'1080p',generate_audio:true,reference_image_urls})
+    const task=await api('/tasks',{type:'video',drama_id,storyboard_id,prompt,duration:30,aspect_ratio:'9:16',resolution:'720p',generate_audio:true,reference_image_urls})
     const tasks=task.split?.task_ids||[task.id]
     b.videoRequest=prompt
     await save()
