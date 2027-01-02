@@ -53,3 +53,19 @@ test('layout reference keeps a detailed portrait and blank mannequin faces',asyn
     for(let dx=-17;dx<=17;dx++)assert.equal(red(x+dx,y),red(x,70))
   }
 })
+
+test('storyboard layout has two uninterrupted dividers on both axes',async()=>{
+  const {storyboardGridGuide,storyboardGridPrompt}=await import('../src/services/storyboard-grid.js')
+  const {default:sharp}=await import('sharp')
+  for(const portrait of [true,false]){
+    const image=await storyboardGridGuide(portrait)
+    const {data,info:{width:w,height:h}}=await sharp(Buffer.from(image.split(',')[1],'base64')).greyscale().raw().toBuffer({resolveWithObject:true})
+    assert.equal(h>w,portrait)
+    for(const i of [1,2]){
+      for(let x=0;x<w;x++)assert.equal(data[(h*i/3)*w+x],255)
+      for(let y=0;y<h;y++)assert.equal(data[y*w+w*i/3],255)
+    }
+  }
+  const prompt=storyboardGridPrompt('3D青玉仙侠','两枝莲花')
+  assert.match(prompt,/^3D青玉仙侠[\s\S]*第三行[\s\S]*两枝莲花$/)
+})

@@ -606,7 +606,7 @@
                     <div class="shot-rail-thumb">
                       <video
                         v-if="hasVid(task.storyboard)"
-                        :src="'/' + getVideoUrl(task.storyboard)"
+                        :src="videoSourceUrl(getVideoUrl(task.storyboard))"
                         :poster="posterOf('/' + getVideoUrl(task.storyboard)) || undefined"
                         preload="none"
                         playsinline
@@ -794,6 +794,15 @@
                     />
                   </div>
 
+                  <div v-if="selectedSb" class="grid-tools">
+                    <button class="btn btn-sm" :disabled="gridBusy.includes(selectedSb.id)" @click="generateGrid(selectedSb)">
+                      {{ gridBusy.includes(selectedSb.id) ? '九宫格生成中…' : gridPath(selectedSb) ? '重新生成九宫格' : '生成九宫格' }}
+                    </button>
+                    <template v-if="gridPath(selectedSb)">
+                      <a :href="videoSourceUrl(gridPath(selectedSb))" target="_blank" rel="noopener">查看大图 ↗</a>
+                      <label><input v-model="gridChoices[selectedSb.id]" type="checkbox" /> 只用九宫格作视频参考</label>
+                    </template>
+                  </div>
                   <!-- Integrated Reference Filmstrip Dock (Prompt Input Attachments) -->
                   <div class="prompt-ref-dock">
                     <div class="prompt-ref-dock-head">
@@ -4516,6 +4525,41 @@ function gotoGenerateRefAsset(asset) {
   }
 }
 
+const gridBusy = ref([])
+const gridChoices = ref({})
+const gridPath = sb => sb?.composed_image || sb?.composedImage || ''
+async function generateGrid(sb) {
+  if (!sb || gridBusy.value.includes(sb.id)) return
+  if (window.huobaoStyles) return toast.warning('云端样片只可预览，请在本地项目生成九宫格')
+  const prompt = (sb.description || sb.video_prompt || '').trim()
+  const refs = getShotReferenceImages(sb)
+  if (!prompt || !refs.length) return toast.warning('请先填写画面描述并绑定至少一张已生成的资产图')
+  if (!window.confirm('用当前分镜和 ' + refs.length + ' 张参考图生成一张九宫格？将调用图片模型，成功后替换此分镜的旧图。')) return
+  gridBusy.value.push(sb.id)
+  try {
+    const task = await taskAPI.generate({type:'image', frame_type:'storyboard_grid', storyboard_id:sb.id, drama_id:dramaId,
+      prompt, reference_images:refs, size:dramaAspectRatio.value === '9:16' ? '1080x1920' : '1920x1080',
+      model:selectedImageModel(),config_id:selectedImageConfigId()})
+    delete gridChoices.value[sb.id]
+    toast.success('九宫格任务已提交，可在任务列表查看进度')
+    await refresh()
+    for (let n=0; n<300; n++) {
+      if (disposedGrid) return
+      const current = await taskAPI.get(task.id)
+      if (current.status === 'failed' || current.status === 'completed') {
+        await refresh()
+        if (current.status === 'failed') toast.error('九宫格生成失败，请在任务列表检查原因')
+        return
+      }
+      await new Promise(resolve => setTimeout(resolve,4000))
+    }
+    toast.warning('任务仍在处理，请先查看任务列表，避免重复提交')
+  } catch (error) { toastError(error) }
+  finally { gridBusy.value = gridBusy.value.filter(id => id !== sb.id) }
+}
+let disposedGrid = false
+onUnmounted(() => { disposedGrid = true })
+
 function getShotReferenceImages(sb) {
   const refs = []
   const pushRef = (value) => {
@@ -5113,12 +5157,12 @@ async function genVid(sb, opts = {}) {
   const latestGroupFailed = latestVideoGroupTasks(sb.id).some(t => t.status === 'failed')
   const forceNew = opts.forceNew || latest?.status === 'failed' || latestGroupFailed
   if (forceNew && !window.confirm(t('episode.recovery.confirmNew'))) return
-  const referenceImages = getShotReferenceImages(sb)
-  // 参考素材完全来自分镜绑定的角色/场景/道具图片
+  const useGrid = gridChoices.value[sb.id] && gridPath(sb)
+  const referenceImages = useGrid ? [gridPath(sb)] : getShotReferenceImages(sb)
   const params = {
     storyboard_id: sb.id,
     drama_id: dramaId,
-    prompt: resolveVideoPromptRefs(sb),
+    prompt: useGrid ? '九宫格仅作时间顺序与构图参考，输出连续单幅动态画面，禁止拼图、网格、标注和字幕。\n' + (sb.video_prompt || sb.videoPrompt || sb.description || '') : resolveVideoPromptRefs(sb),
     duration: Number(sb.duration || 10),
     aspect_ratio: dramaAspectRatio.value,
     generate_audio: true,
@@ -5287,3 +5331,9 @@ const EPISODE_TOUR = [
 ]
 onMounted(() => scheduleTimer(() => autoTour('episode', EPISODE_TOUR, t), 900))
 </script>
+
+<style scoped>
+.grid-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; flex:none; padding:6px 0 }
+.grid-tools a {color:var(--accent)}
+.grid-tools label {display:flex; gap:4px; align-items:center}
+</style>

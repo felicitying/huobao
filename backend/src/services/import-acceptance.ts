@@ -139,6 +139,79 @@ export function importAcceptance(){
           else skipped++
         }
       }
+      const pilotFile=path.join(root,'jade','project.json')
+      if(fs.existsSync(pilotFile)){
+        type Board={storyboard_number:number;scene_id:number;character_ids:number[];prop_ids:number[];title:string;
+          location:string;time:string;description:string;video_prompt:string;shot_type:string;angle:string;movement:string;atmosphere:string;grid?:string;clip?:string}
+        type Pilot=Omit<RecordData,'assets'>&{title:string;cut?:number;assets:(Item&{id:number;file?:string})[];boards:Board[]}
+        const pilot:Pilot=JSON.parse(fs.readFileSync(pilotFile,'utf8'))
+        const key='jade-pilot-v2'
+        if(pilot.cut===2){
+          const ts=new Date().toISOString()
+          const dates={createdAt:ts,updatedAt:ts}
+          const media=(file?:string)=>{
+            if(!file)return null
+            if(!/^(?:asset-\d+\.webp|grid-[12]\.webp|clip-[12]\.mp4)$/.test(file))throw new Error('试拍文件名无效')
+            return copy(path.join(root,'jade',file),'jade-pilot-'+file)
+          }
+          const previous=knownProjects.get(key)
+          if(previous){
+            const d=previous.project
+            const ep=tx.select().from(schema.episodes).where(and(eq(schema.episodes.dramaId,d.id),eq(schema.episodes.episodeNumber,1))).get()
+            let changed=false
+            if(!d.deletedAt && ep && !ep.deletedAt){
+              for(const row of tx.select().from(schema.storyboards).where(eq(schema.storyboards.episodeId,ep.id)).all()){
+                const board=pilot.boards.find(b=>b.storyboard_number===row.storyboardNumber)
+                if(!row.deletedAt && board?.clip && !row.videoUrl && row.description===board.description && row.videoPrompt===board.video_prompt){
+                  tx.update(schema.storyboards).set({videoUrl:media(board.clip)}).where(eq(schema.storyboards.id,row.id)).run()
+                  changed=true
+                }
+              }
+            }
+            if(changed)updated++
+            else skipped++
+            return
+          }
+          const dramaId=getInsertId(tx.insert(schema.dramas).values({...dates,title:pilot.title,style:pilot.style,description:pilot.source,
+            metadata:JSON.stringify({acceptanceStyle:key}),aspectRatio:'9:16',thumbnail:copy(path.join(root,'styles','3d-jade-cover.webp'),'3d-jade-cover.webp')}).run())
+          const episodeId=getInsertId(tx.insert(schema.episodes).values({...dates,dramaId,episodeNumber:1,title:'莲花重生',
+            content:pilot.quote,scriptContent:pilot.script,duration:90,segmentDurationSec:30,storyboardCount:3,resolution:'1080p'}).run())
+          const link={episodeId,createdAt:ts}
+          const ids=new Map<string,number>()
+          for(const a of pilot.assets){
+            const imageUrl=media(a.file)
+            const shared={...dates,dramaId,imageUrl,localPath:imageUrl,finalPrompt:a.prompt?.split('\n【项目画风约束】')[0]||null}
+            let id:number
+            if(a.role==='character'){
+              id=getInsertId(tx.insert(schema.characters).values({...shared,name:a.name,appearance:a.detail}).run())
+              tx.insert(schema.episodeCharacters).values({...link,characterId:id}).run()
+            }else if(a.role==='scene'){
+              id=getInsertId(tx.insert(schema.scenes).values({...shared,episodeId,location:a.name,time:'',prompt:a.detail||a.name,status:imageUrl?'completed':'pending'}).run())
+              tx.insert(schema.episodeScenes).values({...link,sceneId:id}).run()
+            }else{
+              id=getInsertId(tx.insert(schema.props).values({...shared,name:a.name,description:a.detail}).run())
+              tx.insert(schema.episodeProps).values({...link,propId:id}).run()
+            }
+            ids.set(a.role+':'+a.id,id)
+            if(imageUrl)images++
+            assets++
+          }
+          function lookup(role:string,id:number){
+            const local=ids.get(role+':'+id)
+            if(!local)throw new Error('分镜关联资产缺失')
+            return local
+          }
+          for(const b of pilot.boards){
+            const storyboardId=getInsertId(tx.insert(schema.storyboards).values({...dates,episodeId,storyboardNumber:b.storyboard_number,
+              sceneId:lookup('scene',b.scene_id),title:b.title,description:b.description,location:b.location,time:b.time,
+              angle:b.angle,shotType:b.shot_type,movement:b.movement,atmosphere:b.atmosphere,duration:30,
+              videoPrompt:b.video_prompt,composedImage:media(b.grid),videoUrl:media(b.clip)}).run())
+            for(const n of b.character_ids)tx.insert(schema.storyboardCharacters).values({storyboardId,characterId:lookup('character',n)}).run()
+            for(const n of b.prop_ids)tx.insert(schema.storyboardProps).values({storyboardId,propId:lookup('prop',n)}).run()
+          }
+          created++
+        }
+      }
     },{behavior:'immediate'})
   }catch(err){
     for(const f of copied)fs.rmSync(f,{force:true})

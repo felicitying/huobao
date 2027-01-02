@@ -1,6 +1,7 @@
 // Loaded only by the Pages build. No remote API or persistent credentials.
 (() => {
-  const key = 'huobao:pages:projects:v7:' + window.huobaoStyles.filter(s=>s.verified).map(s=>s.verified.run+'-'+s.verified.inventory.length+'-'+s.verified.assets.length).join('-')
+  const jade=window.huobaoJade
+  const key = 'huobao:pages:projects:v7:' + (jade ? jade.version+':' : '') + window.huobaoStyles.filter(s=>s.verified).map(s=>s.verified.run+'-'+s.verified.inventory.length+'-'+s.verified.assets.length).join('-')
   const samples = window.huobaoStyles
   const seed = (s, index) => {
     const v = s.verified
@@ -30,7 +31,28 @@
       props:v?entries('prop'):[{...asset('prop',s.prop+'，单件，素色背景'),name:s.prop,description:s.prop}]
     }
   }
-  const load = () => JSON.parse(sessionStorage.getItem(key) || 'null') ?? samples.map(seed)
+  function pilot(p){
+    const id=98001, date=p.updated, media=file=>file?'/huobao/jade/'+file:''
+    const entries=role=>p.assets.filter(x=>x.role===role).map(a=>{
+      const common={id:id*1000+a.id,drama_id:id,episode_id:id,created_at:date,image_url:media(a.file),final_prompt:a.prompt||''}
+      if(role==='scene')return {...common,location:a.name,prompt:a.detail}
+      if(role==='character')return {...common,name:a.name,appearance:a.detail,stylings:[]}
+      return {...common,name:a.name,description:a.detail}
+    })
+    const characters=entries('character'),scenes=entries('scene'),props=entries('prop')
+    const convert=n=>id*1000+n
+    const storyboards=p.boards.map(b=>{
+      const character_ids=b.character_ids.map(convert),prop_ids=b.prop_ids.map(convert)
+      return {...b,id:convert(b.storyboard_number),episode_id:id,scene_id:convert(b.scene_id),character_ids,prop_ids,
+        characters:characters.filter(x=>character_ids.includes(x.id)),props:props.filter(x=>prop_ids.includes(x.id)),
+        composed_image:media(b.grid),video_url:b.clip?media(b.clip).slice(1):null,created_at:date}
+    })
+    return {id,title:p.title,style:p.style,status:'draft',aspect_ratio:'9:16',description:p.source,
+      thumbnail:'/huobao/styles/3d-jade-cover.webp',created_at:date,updated_at:date,characters,scenes,props,
+      episodes:[{id,drama_id:id,episode_number:1,title:'莲花重生',resolution:'1080p',content:p.quote,script_content:p.script,
+        segment_duration_sec:30,storyboard_count:3,duration:90,status:'draft',created_at:date,storyboards}]}
+  }
+  const load = () => JSON.parse(sessionStorage.getItem(key) || 'null') ?? [...(jade?[pilot(jade)]:[]),...samples.map(seed)]
   window.huobaoCatalog = JSON.parse(sessionStorage.getItem(key + ':catalog') || 'null') || window.huobaoCatalog
   const original = window.fetch.bind(window)
   const reply = data => Response.json({ code: 200, data })
@@ -146,6 +168,12 @@
     checks.textContent='查看云端验收 ↗'
     checks.href='/huobao/acceptance/'
     note.append(checks)
+    if(jade){
+      const link=document.createElement('a')
+      link.textContent='莲花重生 · 分镜与试片 ↗'
+      link.href='/huobao/jade/'
+      note.append(link)
+    }
     document.body.append(note)
   })
 })()

@@ -64,7 +64,9 @@ for (const sample of samples) {
   checks.push({number,value,name,description,group,priority,result})
 }
 await writeFile(root + '/acceptance/catalog.json',JSON.stringify(checks))
-await writeFile(root + '/pages-demo.js', 'window.huobaoStyles=' + JSON.stringify(samples) + ';\nwindow.huobaoCatalog=' + JSON.stringify(catalog) + ';\n' + await readFile('integration/pages-demo.js','utf8'))
+const project=JSON.parse(await readFile(root+'/jade/project.json','utf8'))
+const jade=project.cut===2?{...project,version:[project.run,...project.boards.map(b=>b.clip||b.grid||'')].join('-'),updated:project.updated}:null
+await writeFile(root + '/pages-demo.js', 'window.huobaoJade='+JSON.stringify(jade)+';\nwindow.huobaoStyles=' + JSON.stringify(samples) + ';\nwindow.huobaoCatalog=' + JSON.stringify(catalog) + ';\n' + await readFile('integration/pages-demo.js','utf8'))
 for (const file of ['index.html','404.html','200.html']) await writeFile(root + '/' + file, preview)
 const types = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json', '.png':'image/png', '.webp':'image/webp', '.svg':'image/svg+xml' }
 const server = createServer(async (req,res) => {
@@ -88,7 +90,21 @@ try {
   await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/')
   await page.locator('#preview-note').waitFor()
   await page.locator('.project-name').first().waitFor()
-  assert.equal(await page.locator('.project-name').count(),samples.length)
+  assert.equal(await page.locator('.project-name').count(),samples.length+Number(!!jade))
+  if(jade){
+    assert.equal((await page.locator('.project-name').first().innerText()).trim(),jade.title)
+    await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/jade/index.html')
+    await page.locator('article').nth(2).waitFor()
+    await page.locator('#result img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())))
+    assert.equal(await page.locator('#result img').count(),5)
+    assert.equal(await page.locator('video').count(),jade.boards.filter(b=>b.clip).length)
+    await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/drama/98001/episode/98001')
+    await page.locator('.studio').waitFor()
+    await page.locator('.sb-seg-card').nth(2).waitFor()
+    assert.equal(await page.locator('.sb-seg-card').count(),3)
+    await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/')
+    await page.locator('.project-name').first().waitFor()
+  }
   await page.evaluate(async()=>{
     for (const s of window.huobaoStyles) await Promise.all((s.verifiedRoles?['cover',...s.verifiedRoles]:['cover','character','scene','prop']).map(async role=>{
       const img=new Image()
@@ -102,7 +118,7 @@ try {
     await page.locator(selector).first().waitFor()
     if(i===1){
       await page.locator('.assets-grid .asset-name').first().waitFor()
-      assert.equal(await page.locator('.assets-grid .asset-name').count(),samples.reduce((n,s)=>n+(s.verified?s.verified.assets.filter(a=>a.completed).length:3),0))
+      assert.equal(await page.locator('.assets-grid .asset-name').count(),samples.reduce((n,s)=>n+(s.verified?s.verified.assets.filter(a=>a.completed).length:3),0)+(jade?.assets.filter(a=>a.file).length||0))
     }
   }
   // A newly promoted project may have saved its script before receiving any images.

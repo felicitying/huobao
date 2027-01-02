@@ -1,3 +1,4 @@
+import { storyboardGridPrompt } from '../services/storyboard-grid.js'
 import { Hono } from 'hono'
 import { and, desc, eq, type SQL } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
@@ -297,6 +298,16 @@ app.post('/', async (c) => {
         taskId: result.taskId, type, splitGroup: result.split?.group, parts: result.split?.part_count,
       })
       return created(c, { ...withParsedCost(record), split: result.split })
+    }
+
+    if (type === 'image' && body.frame_type === 'storyboard_grid') {
+      const [owner] = await db.select({dramaId:schema.episodes.dramaId}).from(schema.storyboards)
+        .innerJoin(schema.episodes,eq(schema.storyboards.episodeId,schema.episodes.id))
+        .where(eq(schema.storyboards.id,Number(body.storyboard_id)))
+      if (!owner || owner.dramaId !== Number(body.drama_id)) return badRequest(c, '分镜与项目不匹配')
+      if (!Array.isArray(body.reference_images) || !body.reference_images.length) return badRequest(c, '请先绑定资产参考图')
+      const style = await getDramaStylePrompt(owner.dramaId)
+      body.prompt = storyboardGridPrompt(style, body.prompt)
     }
 
     const id = type === 'image'

@@ -345,6 +345,7 @@ function coverInitial(d) {
 
 const priorityStyles = new Map(samples.filter(s => s.priority).map(s => [s.value, s.priority]))
 function acceptanceRank(project) {
+  if (project.title === '莲花重生 · 3D青玉仙侠' && project.style === '3d-jade') return 0
   return project.title?.startsWith('原文实测 · ') ? priorityStyles.get(project.style) ?? Infinity : Infinity
 }
 

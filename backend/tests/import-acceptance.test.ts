@@ -18,6 +18,23 @@ test('local import is isolated, repeatable and preserves user edits', async()=>{
     const projects=db.select().from(schema.dramas).all()
     assert.equal(projects.length,first.created)
     assert.equal(db.select().from(schema.episodes).all().length,first.created)
+    const pilot=projects.find(x=>x.title==='莲花重生 · 3D青玉仙侠')
+    assert.ok(pilot)
+    const episode=db.select().from(schema.episodes).where(eq(schema.episodes.dramaId,pilot.id)).get()!
+    assert.equal(episode.segmentDurationSec,30)
+    const boards=db.select().from(schema.storyboards).where(eq(schema.storyboards.episodeId,episode.id)).all()
+    assert.equal(boards.length,3)
+    for(const row of boards){
+      assert.equal(row.duration,30)
+      assert.equal(row.description?.match(/【镜头/g)?.length,4)
+      assert.equal(row.videoPrompt?.split('\n').length,10)
+      if(row.storyboardNumber<=2)assert.ok(fs.existsSync(path.join(tmp,row.composedImage!)))
+      else assert.equal(row.videoUrl,null)
+      for(const file of [row.videoUrl,row.composedImage])if(file)assert.ok(fs.statSync(path.join(tmp,file)).size>0)
+      const scene=db.select().from(schema.scenes).where(eq(schema.scenes.id,row.sceneId!)).get()
+      assert.equal(scene?.dramaId,pilot.id)
+      assert.equal(scene?.location,row.location)
+    }
     const items=[...db.select().from(schema.characters).all(),...db.select().from(schema.scenes).all(),...db.select().from(schema.props).all()]
     assert.equal(items.length,first.assets)
     assert.equal(items.filter(i=>i.imageUrl).length,first.images)

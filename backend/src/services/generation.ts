@@ -25,6 +25,7 @@ import { buildChannelKey, defaultConcurrencyLimit, isChannelTaskActive, schedule
 import { logTaskError, logTaskPayload, logTaskProgress, logTaskStart, logTaskSuccess, logTaskWarn, redactUrl } from '../utils/task-logger.js'
 import { v4 as uuid } from 'uuid'
 import path from 'node:path'
+import { storyboardGridGuide } from './storyboard-grid.js'
 import { planVideoParts, resolveVideoDurationPolicy, type VideoDurationPolicy, type VideoSplitPlan } from './video-duration.js'
 import { sliceVideoPromptForParts } from './video-prompt-slice.js'
 import { getHxyVideoModelSeconds } from './adapters/hxyyds.js'
@@ -564,6 +565,10 @@ async function processTask(id: number, config: AIConfig) {
     if (type === 'image') {
       const adapter = getImageAdapter(config.provider, config.protocol)
       const resolvedReferenceImages = await normalizeReferenceImages(params.referenceImages)
+      if (params.frameType === 'storyboard_grid') {
+        if (!resolvedReferenceImages.length) throw new Error('九宫格参考资产无法读取，请检查本地文件')
+        resolvedReferenceImages.unshift(await storyboardGridGuide(['1080x1920','9:16'].includes(params.size)))
+      }
       let imagePrompt = record.prompt
       if (typeof params.styleReference === 'string' && /^[a-z0-9-]+$/.test(params.styleReference)) {
         const file = params.styleReference + '-cover.webp'
