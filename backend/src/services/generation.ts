@@ -336,9 +336,9 @@ export async function generateVideoGroup(params: GenerateVideoParams): Promise<{
         partTotal: plan.parts.length,
       }, {
         referenceMode: params.referenceMode || 'reference',
-        imageUrl: params.imageUrl,
-        firstFrameUrl: params.firstFrameUrl,
-        lastFrameUrl: params.lastFrameUrl,
+        imageUrl: i === 0 ? params.imageUrl : undefined,
+        firstFrameUrl: i === 0 ? params.firstFrameUrl : undefined,
+        lastFrameUrl: i === prepared.length - 1 ? params.lastFrameUrl : undefined,
         referenceImageUrls: params.referenceImageUrls,
         referenceVideoUrls: params.referenceVideoUrls,
         referenceAudioUrls: audioUrls,

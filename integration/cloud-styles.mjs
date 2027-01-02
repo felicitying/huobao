@@ -24,7 +24,7 @@ function ensure(ok,error='invalid'){if(!ok){reason=error;throw Error(error)}}
 function issue(msg){
   const t=String(msg)
   return /401|unauthori|invalid.*key|鉴权/i.test(t)?'authentication':
-    /402|balance|quota|余额/i.test(t)?'balance':
+    /402|balance|quota|余额|积分不足|点数不足|insufficient.?(points|credits)/i.test(t)?'balance':
     /429|rate.limit/i.test(t)?'rate-limit':
     /403|forbid/i.test(t)?'forbidden':
     /404|not.found/i.test(t)?'endpoint':

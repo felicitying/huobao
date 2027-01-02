@@ -802,6 +802,9 @@
                       <a :href="videoSourceUrl(gridPath(selectedSb))" target="_blank" rel="noopener">查看大图 ↗</a>
                       <label><input v-model="gridChoices[selectedSb.id]" type="checkbox" /> 只用九宫格作视频参考</label>
                     </template>
+                    <label v-if="canContinueShot(selectedSb)" title="模型支持首帧时用上一段末帧起拍，否则作为参考图">
+                      <input v-model="continueShots[selectedSb.id]" type="checkbox" /> 接续上一段尾帧
+                    </label>
                   </div>
                   <!-- Integrated Reference Filmstrip Dock (Prompt Input Attachments) -->
                   <div class="prompt-ref-dock">
@@ -4527,6 +4530,12 @@ function gotoGenerateRefAsset(asset) {
 
 const gridBusy = ref([])
 const gridChoices = ref({})
+const continueShots = ref({})
+function canContinueShot(sb) {
+  const cfg = selectedVideoConfig.value
+  const prev = sbs.value.find(row => row.storyboard_number === sb.storyboard_number - 1)
+  return (cfg?.protocol || cfg?.provider) === 'hxyyds' && Boolean(prev?.video_url) && !isPendingVideo(prev.id)
+}
 const gridPath = sb => sb?.composed_image || sb?.composedImage || ''
 async function generateGrid(sb) {
   if (!sb || gridBusy.value.includes(sb.id)) return
@@ -5162,6 +5171,7 @@ async function genVid(sb, opts = {}) {
   const params = {
     storyboard_id: sb.id,
     drama_id: dramaId,
+    continue_previous: Boolean(continueShots.value[sb.id] && canContinueShot(sb)),
     prompt: useGrid ? '九宫格仅作时间顺序与构图参考，输出连续单幅动态画面，禁止拼图、网格、标注和字幕。\n' + (sb.video_prompt || sb.videoPrompt || sb.description || '') : resolveVideoPromptRefs(sb),
     duration: Number(sb.duration || 10),
     aspect_ratio: dramaAspectRatio.value,

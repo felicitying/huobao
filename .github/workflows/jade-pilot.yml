@@ -34,6 +34,16 @@ jobs:
           npm install --prefix integration --no-save --no-audit --no-fund playwright-core@1.56.1
           npm run bundle:backend
           npm run build:frontend
+      - name: Verify video tools before any paid request
+        run: |
+          if ! backend/node_modules/ffmpeg-static/ffmpeg -version >/dev/null 2>&1; then
+            if ! command -v ffmpeg >/dev/null; then
+              sudo apt-get update -qq
+              sudo apt-get install -y ffmpeg
+            fi
+            echo "FFMPEG_BIN=$(command -v ffmpeg)" >> "$GITHUB_ENV"
+          fi
+          backend/node_modules/ffprobe-static/bin/linux/x64/ffprobe -version >/dev/null
       - name: Run pilot on the built app
         env:
           STYLE_MODE: jade
@@ -71,7 +81,7 @@ jobs:
           for file in incoming/*; do
             test -f "$file" && test ! -L "$file" || exit 1
             name=$(basename "$file")
-            case "$name" in asset-[0-9]*.webp|grid-[12].webp|clip-[12].mp4|project.json) ;; *) exit 1 ;; esac
+            case "$name" in asset-[0-9]*.webp|grid-[12].webp|clip-[12].mp4|preview.mp4|project.json) ;; *) exit 1 ;; esac
             test "$(stat -c %s "$file")" -lt 95000000
             mkdir -p "$root"
             cp "$file" "$root/$name"

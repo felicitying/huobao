@@ -1,4 +1,5 @@
 import { storyboardGridPrompt } from '../services/storyboard-grid.js'
+import { previousFrame } from '../services/previous-frame.js'
 import { Hono } from 'hono'
 import { and, desc, eq, type SQL } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
@@ -228,6 +229,13 @@ app.post('/', async (c) => {
     if (type === 'video' && videoBody) {
       const effectiveConfig = await resolveGenerationConfig('video', configId)
       const effectiveModel = videoBody.model || effectiveConfig?.model
+      if (body.continue_previous === true) {
+        if ((effectiveConfig?.protocol || effectiveConfig?.provider) !== 'hxyyds' || !body.storyboard_id || videoBody.first_frame_url || videoBody.image_url)
+          return badRequest(c, '接续尾帧需要慧心视频模型、当前分镜和空首帧')
+        if (!Array.isArray(videoBody.reference_image_urls)) return badRequest(c,'参考图格式错误')
+        videoBody.first_frame_url = await previousFrame(Number(body.storyboard_id))
+        videoBody.prompt = '以上一段最后一帧为起点，保持画面左右、视线、光向和人物造型，动作从上一刻继续，禁止重演或定格。\n' + videoBody.prompt
+      }
       const validationError = validateVideoRequest(videoBody, effectiveConfig?.provider, effectiveConfig?.protocol, effectiveModel)
       if (validationError) return badRequest(c, validationError)
       const requestedDuration = Math.round(Number(videoBody.duration) || 0)

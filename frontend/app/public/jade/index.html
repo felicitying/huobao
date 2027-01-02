@@ -38,6 +38,14 @@ try{
   root.replaceChildren()
   const n=p.boards.filter(b=>b.clip).length
   add(root,'p','已保存 '+n+' / 2 段视频。第三段仅保留分镜。','note')
+  if(!n&&p.boards[0].videoRun==='53268677273')add(root,'small','首次试拍未完成。视频服务返回积分不足，以下为分镜参考图，尚无可播放视频。')
+  if(p.preview){
+    const film=add(add(root,'div',null,'media'),'video')
+    film.controls=true
+    film.preload='metadata'
+    film.playsInline=true
+    film.src='./preview.mp4'
+  }
   const source=add(root,'a',p.source+' · 原著出处 ↗')
   source.href=p.url
   fold(root,'小说原文 · '+p.count+' 字',p.quote)

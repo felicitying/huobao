@@ -17,7 +17,7 @@ async function excerpt(ensure){
 }
 export async function runPilot(ctx){
   const {api,page,create,style,poll,ensure,clean,step,base,sharp,issue,videoReady}=ctx
-  const {phase,revision}=await read('integration/jade-request.json')
+  const {phase,videoSegment,retryRejectedRun}=await read('integration/jade-request.json')
   const run=process.env.GITHUB_RUN_ID
   step('source video-configured='+videoReady)
   const prior=await read('frontend/app/public/jade/project.json').catch(e=>{if(e.code!=='ENOENT')throw e})
@@ -128,7 +128,7 @@ export async function runPilot(ctx){
       await recut({p,api,ep,path,save,step,ensure})
     }
     const {media}=await import('./jade-media.mjs')
-    return media(ctx,{p,folder,save,drama_id,ep,path,ids,phase,run,revision})
+    return media(ctx,{p,folder,save,drama_id,ep,path,ids,phase,run,videoSegment,retryRejectedRun})
   }
   ensure(phase==='assets','phase')
   for(const [role,match] of [['character',/哪吒/],['scene',/洞/],['prop',/莲|金丹/]]){
