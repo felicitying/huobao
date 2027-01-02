@@ -54,7 +54,7 @@ const emit=defineEmits(['update:modelValue'])
 const labels={cover:'预览',character:'角色',scene:'场景',prop:'道具'}
 const group=ref('全部'), query=ref(''), active=ref('cover'), zoom=ref(false), grid=ref()
 const byKey=new Map(samples.map(s=>[s.value,s]))
-const all=computed(()=>props.presets.map(p=>({...p,sample:byKey.get(p.value)})))
+const all=computed(()=>props.presets.filter(p=>p.is_active!==false).map(p=>({...p,sample:byKey.get(p.value)})))
 const groups=computed(()=>['全部',...new Set(all.value.map(p=>p.sample?.group || '自定义'))])
 const selected=computed(()=>all.value.find(p=>p.value===props.modelValue))
 const sample=computed(()=>selected.value?.sample)

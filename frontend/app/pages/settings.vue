@@ -299,6 +299,98 @@
           </section>
         </div>
 
+        <!-- ===== 项目管理 ===== -->
+        <div v-else-if="tab === 'projects'" class="settings-scroll">
+          <div class="settings-head">
+            <h2 class="settings-title">{{ t('settings.projects.title') }}</h2>
+            <p class="settings-desc">{{ t('settings.projects.desc') }}</p>
+          </div>
+          <section class="card records-card projects-card">
+            <div class="records-toolbar">
+              <div class="records-chips" role="group">
+                <button
+                  v-for="pf in projectFilters"
+                  :key="pf.value"
+                  type="button"
+                  :class="['records-chip', { on: projectFilter === pf.value }]"
+                  :aria-pressed="projectFilter === pf.value"
+                  @click="projectFilter = pf.value"
+                >
+                  <span v-if="pf.dot" :class="['records-chip-dot', pf.dot]" />
+                  {{ pf.label }}<span class="records-chip-n">{{ pf.count }}</span>
+                </button>
+              </div>
+              <div class="records-tools">
+                <label class="records-search">
+                  <Search :size="14" class="records-search-ico" />
+                  <input v-model="projectQuery" type="search" :placeholder="t('settings.projects.searchPlaceholder')" />
+                  <button v-if="projectQuery" type="button" class="records-search-clear" :aria-label="t('settings.projects.clearSearch')" @click="projectQuery = ''"><X :size="12" /></button>
+                </label>
+                <button type="button" class="records-tool-btn" :title="t('common.refresh')" :aria-label="t('common.refresh')" :disabled="projectsLoading" @click="loadProjects()">
+                  <RefreshCw :size="15" :class="{ 'animate-spin': projectsLoading }" />
+                </button>
+              </div>
+            </div>
+
+            <div v-if="projectsLoading && !projects.length" class="records-empty">
+              <Loader2 :size="22" class="animate-spin" />
+              <span>{{ t('common.loading') }}</span>
+            </div>
+            <div v-else-if="!projects.length" class="records-empty">
+              <div class="records-empty-ico"><Inbox :size="24" /></div>
+              <div class="records-empty-title">{{ t('settings.projects.empty') }}</div>
+              <div class="records-empty-desc">{{ t('settings.projects.emptyDesc') }}</div>
+            </div>
+            <div v-else-if="!filteredProjects.length" class="records-empty">
+              <div class="records-empty-ico"><Search :size="24" /></div>
+              <div class="records-empty-title">{{ t('settings.projects.emptyFiltered') }}</div>
+              <div class="records-empty-desc">{{ t('settings.projects.emptyFilteredDesc') }}</div>
+              <button type="button" class="btn btn-sm records-empty-reset" @click="resetProjectFilters">{{ t('settings.projects.resetFilters') }}</button>
+            </div>
+            <template v-else>
+              <div class="proj-list">
+                <article v-for="d in filteredProjects" :key="d.id" :class="['proj-row', { 'is-hidden': !!d.hidden_at }]">
+                  <div class="proj-cover" :style="!projectCover(d) ? projectCoverFallback(d.id) : undefined">
+                    <img v-if="projectCover(d)" :src="thumbOf(projectCover(d))" :alt="d.title" loading="lazy" @error="onProjectCoverError($event, d)" />
+                    <span v-else class="proj-cover-mono">{{ projectInitial(d) }}</span>
+                  </div>
+                  <div class="proj-main">
+                    <div class="proj-title-line">
+                      <strong class="proj-title truncate" :title="d.title">{{ d.title }}</strong>
+                      <span v-if="d.hidden_at" class="proj-tag is-hidden"><EyeOff :size="11" /> {{ t('settings.projects.hiddenTag') }}</span>
+                      <span v-if="d.style" class="proj-tag is-style" :title="d.style">{{ projectStyleLabel(d.style) }}</span>
+                    </div>
+                    <div class="proj-meta">
+                      <span>{{ t('settings.projects.episodes', { n: projectEpisodeCount(d) }) }}</span>
+                      <span class="proj-meta-dot">·</span>
+                      <span :class="['proj-status', 'is-' + (d.status || 'draft')]"><span class="dot" />{{ projectStatusLabel(d) }}</span>
+                      <span class="proj-meta-dot">·</span>
+                      <span class="proj-updated">{{ t('settings.projects.updated', { time: projectUpdatedText(d) }) }}</span>
+                    </div>
+                  </div>
+                  <div class="proj-actions">
+                    <button type="button" class="btn btn-sm proj-act" @click="openProject(d)">
+                      <ExternalLink :size="13" /> {{ t('settings.projects.open') }}
+                    </button>
+                    <button type="button" :class="['btn', 'btn-sm', 'proj-act', 'is-hide', { on: !!d.hidden_at }]" :disabled="projectBusyId === d.id" @click="toggleProjectHidden(d)">
+                      <Loader2 v-if="projectBusyId === d.id" :size="13" class="animate-spin" />
+                      <component v-else :is="d.hidden_at ? Eye : EyeOff" :size="13" />
+                      {{ d.hidden_at ? t('settings.projects.unhide') : t('settings.projects.hide') }}
+                    </button>
+                    <button type="button" class="btn btn-danger btn-icon btn-sm proj-del" :title="t('settings.projects.delete')" :aria-label="t('settings.projects.delete')" @click="projectToDelete = d">
+                      <Trash2 :size="13" />
+                    </button>
+                  </div>
+                </article>
+              </div>
+              <div class="records-foot">
+                <span class="config-sub">{{ t('settings.projects.summary', { total: projects.length, visible: projectVisibleCount, hidden: projectHiddenCount }) }}</span>
+                <span class="config-sub projects-note">{{ t('settings.projects.note') }}</span>
+              </div>
+            </template>
+          </section>
+        </div>
+
         <!-- ===== 存储位置 ===== -->
         <div v-else-if="tab === 'storage'" class="settings-scroll">
           <div class="settings-head">
@@ -1115,6 +1207,14 @@
       @cancel="styleToDelete = null"
     />
     <ConfirmDialog
+      :open="!!projectToDelete"
+      :title="t('settings.projects.deleteTitle')"
+      :message="t('settings.projects.deleteMessage', { title: projectToDelete?.title })"
+      :loading="deletingProject"
+      @confirm="confirmDelProject"
+      @cancel="projectToDelete = null"
+    />
+    <ConfirmDialog
       :open="!!skillToDelete"
       :title="t('settings.skillDelete.title')"
       :message="t('settings.skillDelete.message', { id: skillToDelete })"
@@ -1126,14 +1226,14 @@
 </template>
 
 <script setup>
-import { Plus, Pencil, Trash2, FileText, ChevronDown, ChevronLeft, ChevronRight, Check, Loader2, Bot, Cpu, Sparkles, Palette, ExternalLink, Star, HardDrive, Database, RefreshCw, Download, Languages, SunMoon, X, Eye, EyeOff, History, Play, Search, ArrowDownWideNarrow, ArrowUpWideNarrow, Copy, Inbox } from 'lucide-vue-next'
+import { Plus, Pencil, Trash2, FileText, ChevronDown, ChevronLeft, ChevronRight, Check, Loader2, Bot, Cpu, Sparkles, Palette, FolderKanban, ExternalLink, Star, HardDrive, Database, RefreshCw, Download, Languages, SunMoon, X, Eye, EyeOff, History, Play, Search, ArrowDownWideNarrow, ArrowUpWideNarrow, Copy, Inbox } from 'lucide-vue-next'
 import BaseSelect from '~/components/BaseSelect.vue'
 import StorageGcCard from '~/components/StorageGcCard.vue'
 import MediaRelayCard from '~/components/MediaRelayCard.vue'
 import { toast } from 'vue-sonner'
 import { toastError } from '~/composables/useToast'
 import { useI18n } from 'vue-i18n'
-import { aiConfigAPI, promptAPI, skillsAPI, storageAPI, stylePresetAPI, settingsAPI, serverUpdateAPI, taskAPI } from '~/composables/useApi'
+import { aiConfigAPI, promptAPI, skillsAPI, storageAPI, stylePresetAPI, settingsAPI, serverUpdateAPI, taskAPI, dramaAPI } from '~/composables/useApi'
 import { useDesktopBridge } from '~/composables/useDesktopBridge'
 import { useMigrateState } from '~/composables/useMigrateState'
 import { useTheme } from '~/composables/useTheme'
@@ -1163,6 +1263,7 @@ const baseTabs = computed(() => [
   { id: 'ai', label: t('settings.tabs.ai'), icon: Cpu },
   { id: 'general', label: t('settings.tabs.general'), icon: Languages },
   { id: 'styles', label: t('settings.tabs.styles'), icon: Palette },
+  { id: 'projects', label: t('settings.tabs.projects'), icon: FolderKanban },
   { id: 'agents', label: t('settings.tabs.agents'), icon: Bot },
   { id: 'storage', label: t('settings.tabs.storage'), icon: HardDrive },
   { id: 'records', label: t('settings.tabs.records'), icon: History },
@@ -2083,6 +2184,146 @@ async function saveStyle() {
   } catch (e) { toastError(e) }
 }
 
+// ===== 项目管理（全部项目：进入 / 隐藏·恢复 / 删除；隐藏后不在启动台展示） =====
+const projects = ref([])
+const projectsLoading = ref(false)
+const projectQuery = ref('')
+const projectFilter = ref('all')
+const projectBusyId = ref(null)
+const projectToDelete = ref(null)
+const deletingProject = ref(false)
+const brokenProjectCovers = ref(new Set())
+
+async function loadProjects() {
+  projectsLoading.value = true
+  try {
+    const res = await dramaAPI.listAll()
+    projects.value = res.items || []
+  } catch (e) {
+    toastError(e)
+  } finally {
+    projectsLoading.value = false
+  }
+}
+const projectHiddenCount = computed(() => projects.value.filter(d => !!d.hidden_at).length)
+const projectVisibleCount = computed(() => projects.value.length - projectHiddenCount.value)
+const projectFilters = computed(() => [
+  { label: t('settings.projects.filterAll'), value: 'all', count: projects.value.length },
+  { label: t('settings.projects.filterVisible'), value: 'visible', count: projectVisibleCount.value, dot: 'is-visible' },
+  { label: t('settings.projects.filterHidden'), value: 'hidden', count: projectHiddenCount.value, dot: 'is-hidden' },
+])
+function projectStyleLabel(key) {
+  if (!key) return ''
+  return stylePresets.value.find(p => p.value === key)?.name || key
+}
+const filteredProjects = computed(() => {
+  const kw = projectQuery.value.trim().toLowerCase()
+  return projects.value.filter((d) => {
+    if (projectFilter.value === 'visible' && d.hidden_at) return false
+    if (projectFilter.value === 'hidden' && !d.hidden_at) return false
+    if (!kw) return true
+    const text = [d.title, d.style, projectStyleLabel(d.style)].filter(Boolean).join(' ').toLowerCase()
+    return text.includes(kw)
+  })
+})
+function projectEpisodeCount(d) {
+  return d.total_episodes ?? d.episodes?.length ?? 0
+}
+function projectStatusLabel(d) {
+  const status = d.status || 'draft'
+  const key = 'index.status.' + status
+  const label = t(key)
+  return label === key ? status : label
+}
+function projectUpdatedText(d) {
+  const raw = d.updated_at || d.updatedAt
+  if (!raw) return '—'
+  const dt = new Date(raw)
+  if (Number.isNaN(dt.getTime())) return '—'
+  return dt.toLocaleString(locale.value?.startsWith('zh') ? 'zh-CN' : locale.value, {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  })
+}
+function projectInitial(d) {
+  return String(d.title || '?').trim().slice(0, 1).toUpperCase() || '?'
+}
+function projectCover(d) {
+  if (!d || brokenProjectCovers.value.has(d.id)) return ''
+  const norm = (raw) => {
+    if (!raw || typeof raw !== 'string') return ''
+    const v = raw.trim()
+    if (!v) return ''
+    return /^https?:\/\//i.test(v) || v.startsWith('/') ? v : '/' + v
+  }
+  const direct = norm(d.thumbnail || d.cover_url || d.coverUrl)
+  if (direct) return direct
+  for (const s of d.scenes || []) {
+    const img = norm(s?.image_url || s?.imageUrl || s?.local_path || s?.localPath)
+    if (img) return img
+  }
+  for (const c of d.characters || []) {
+    const img = norm(c?.image_url || c?.imageUrl || c?.local_path || c?.localPath)
+    if (img) return img
+  }
+  return ''
+}
+const PROJECT_COVER_HUES = [[210, 88, 56], [265, 66, 60], [160, 58, 40], [28, 84, 56], [340, 68, 58]]
+function projectCoverFallback(id) {
+  const [h, s, l] = PROJECT_COVER_HUES[Math.abs(Number(id) || 0) % PROJECT_COVER_HUES.length]
+  return {
+    background: `linear-gradient(135deg, hsl(${h} ${s}% ${l}% / .17), hsl(${(h + 28) % 360} ${s}% ${l}% / .08))`,
+    color: `hsl(${h} ${Math.min(s, 68)}% 36%)`,
+  }
+}
+function onProjectCoverError(event, d) {
+  const full = projectCover(d)
+  const img = event?.target
+  if (img && full && img.src && !img.dataset.retriedFull) {
+    img.dataset.retriedFull = '1'
+    thumbFallback(event, full)
+    return
+  }
+  if (d?.id) brokenProjectCovers.value = new Set(brokenProjectCovers.value).add(d.id)
+}
+async function toggleProjectHidden(d) {
+  if (projectBusyId.value) return
+  const next = !d.hidden_at
+  projectBusyId.value = d.id
+  try {
+    await dramaAPI.update(d.id, { hidden: next })
+    d.hidden_at = next ? new Date().toISOString() : null
+    toast.success(next
+      ? t('settings.projects.hiddenToast', { title: d.title })
+      : t('settings.projects.shownToast', { title: d.title }))
+  } catch (e) {
+    toastError(e)
+  } finally {
+    projectBusyId.value = null
+  }
+}
+function openProject(d) {
+  navigateTo(`/drama/${d.id}`)
+}
+function resetProjectFilters() {
+  projectQuery.value = ''
+  projectFilter.value = 'all'
+}
+async function confirmDelProject() {
+  const d = projectToDelete.value
+  if (!d) return
+  try {
+    deletingProject.value = true
+    await dramaAPI.del(d.id)
+    projectToDelete.value = null
+    toast.success(t('settings.projects.deletedToast', { title: d.title }))
+    await loadProjects()
+  } catch (e) {
+    toastError(e)
+  } finally {
+    deletingProject.value = false
+  }
+}
+
 onMounted(() => { loadCfgs(); loadAgents(); loadAllSkills(); loadAgentPrompt(selectedAgent.value); loadStylePresets() })
 
 // ===== 应用内引导（设置页）：快捷配置 + 手动模板两步 =====
@@ -2385,6 +2626,7 @@ onBeforeUnmount(() => {
 watch(tab, (active) => {
   if (active === 'storage') loadStorage()
   else stopUsagePoll()
+  if (active === 'projects') loadProjects()
   if (active === 'records') {
     loadRecords(true)
   } else {
@@ -3510,6 +3752,79 @@ onBeforeUnmount(stopUsagePoll)
 .record-preview-nav:hover { background: rgba(255, 255, 255, .26); }
 .record-preview-nav.is-prev { left: 20px; }
 .record-preview-nav.is-next { right: 20px; }
+
+/* ===== 项目管理（设置页 · 全部项目：进入 / 隐藏·恢复 / 删除） ===== */
+.projects-card { padding: 0; }
+.projects-card .records-chip-dot.is-visible { background: var(--success, #34c759); }
+.projects-card .records-chip-dot.is-hidden { background: var(--text-3); }
+.records-chip.is-visible.on { color: var(--tag-success-text, #1d7a37); }
+.records-chip.is-hidden.on { color: var(--text-1); }
+
+.proj-list { display: flex; flex-direction: column; padding: 8px 10px 12px; }
+.proj-row {
+  position: relative; display: flex; align-items: center; gap: 13px; min-width: 0;
+  padding: 10px 10px; border-radius: 12px;
+  transition: background .14s ease;
+}
+.proj-row:hover { background: var(--bg-1); }
+.proj-row + .proj-row::before {
+  content: ''; position: absolute; left: 12px; right: 12px; top: 0; height: 1px;
+  background: var(--border-subtle);
+}
+.proj-row:hover::before,
+.proj-row:hover + .proj-row::before { opacity: 0; }
+.proj-row.is-hidden .proj-cover { filter: grayscale(.85); opacity: .7; }
+.proj-row.is-hidden .proj-main { opacity: .68; }
+.proj-row.is-hidden:hover .proj-main { opacity: .9; }
+
+.proj-cover {
+  flex: 0 0 auto; width: 98px; height: 56px; border-radius: 10px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-1);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.proj-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.proj-cover-mono { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+
+.proj-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.proj-title-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.proj-title { font-size: 13.5px; font-weight: 650; color: var(--text-0); letter-spacing: -.005em; }
+.proj-tag {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  height: 20px; padding: 0 8px; border-radius: 99px;
+  font-size: 11px; font-weight: 550; line-height: 1; white-space: nowrap;
+}
+.proj-tag.is-hidden { color: var(--text-2); background: var(--bg-hover, #ececef); }
+.proj-tag.is-style {
+  color: var(--accent-text, #0066d6); background: var(--accent-bg, rgba(0, 113, 227, .10));
+  max-width: 190px; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 20px;
+}
+.proj-meta {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-2); min-width: 0; font-variant-numeric: tabular-nums;
+}
+.proj-meta-dot { color: var(--text-3); }
+.proj-status { display: inline-flex; align-items: center; gap: 5px; font-weight: 550; }
+.proj-status .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.proj-status.is-draft { color: var(--text-2); }
+.proj-status.is-active { color: var(--accent-text, #0066d6); }
+.proj-status.is-completed { color: var(--tag-success-text, #1d7a37); }
+
+.proj-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.proj-act { padding: 0 10px; }
+.proj-act.is-hide.on {
+  color: var(--accent-text, #0066d6);
+  border-color: var(--accent-border, #b9d6f7);
+  background: var(--accent-bg, #e8f1fd);
+}
+.proj-del { flex: 0 0 auto; }
+.projects-note { text-align: right; }
+
+@media (max-width: 900px) {
+  .proj-row { flex-wrap: wrap; }
+  .proj-actions { width: 100%; margin-left: 0; padding-left: 111px; }
+  .projects-note { display: none; }
+}
 
 @media (max-width: 900px) {
   .records-tools { margin-left: 0; width: 100%; }

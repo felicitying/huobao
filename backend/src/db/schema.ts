@@ -21,6 +21,7 @@ export const dramas = sqliteTable('dramas', {
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
   deletedAt: text('deleted_at'),
+  hiddenAt: text('hidden_at'),
 })
 
 export const episodes = sqliteTable('episodes', {

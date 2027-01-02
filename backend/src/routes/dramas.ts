@@ -19,11 +19,13 @@ app.get('/', async (c) => {
   const pageSize = Number(c.req.query('page_size') || 20)
   const status = c.req.query('status')
   const keyword = c.req.query('keyword')
+  // 启动台默认不展示已隐藏项目；设置页项目管理传 include_hidden=1 查看全部
+  const includeHidden = c.req.query('include_hidden') === '1'
 
   const allRows = await db.select().from(schema.dramas)
     .where(isNull(schema.dramas.deletedAt))
     .orderBy(desc(schema.dramas.updatedAt))
-  let filtered = allRows
+  let filtered = includeHidden ? allRows : allRows.filter(d => !d.hiddenAt)
 
   if (status) filtered = filtered.filter(d => d.status === status)
   if (keyword) filtered = filtered.filter(d => d.title.includes(keyword))
@@ -174,7 +176,7 @@ app.get('/:id', async (c) => {
 app.put('/:id', async (c) => {
   const id = Number(c.req.param('id'))
   const body = await c.req.json()
-  const updates: Record<string, any> = { updatedAt: now() }
+  const updates: Record<string, any> = {}
   if (body.title !== undefined) updates.title = body.title
   if (body.description !== undefined) updates.description = body.description
   if (body.genre !== undefined) updates.genre = body.genre
@@ -183,6 +185,10 @@ app.put('/:id', async (c) => {
   if (body.status !== undefined) updates.status = body.status
   if (body.tags !== undefined) updates.tags = JSON.stringify(body.tags)
   if (body.metadata !== undefined) updates.metadata = body.metadata
+  // hidden=true 隐藏（不出现在启动台），hidden=false 恢复显示；仅切换隐藏时不改 updated_at，避免打乱启动台排序
+  const hiddenOnly = body.hidden !== undefined && Object.keys(updates).length === 0
+  if (body.hidden !== undefined) updates.hiddenAt = body.hidden ? now() : null
+  if (!hiddenOnly) updates.updatedAt = now()
   await db.update(schema.dramas).set(updates).where(eq(schema.dramas.id, id))
   return success(c)
 })

@@ -37,17 +37,20 @@ export const api = {
 
 export const dramaAPI = {
   importAcceptance: () => api.post('/dramas/import-acceptance', {}),
-  async list() {
+  // 启动台默认只拉未隐藏项目；设置页「项目管理」传 include_hidden=1 拉取全部
+  async list(includeHidden = false) {
     // Search and sorting on the launcher cover all projects, including older samples.
     type Page = { items: any[]; pagination?: { total_pages: number } }
-    const first = await api.get<Page>('/dramas?page=1&page_size=100')
+    const hiddenQ = includeHidden ? '&include_hidden=1' : ''
+    const first = await api.get<Page>('/dramas?page=1&page_size=100' + hiddenQ)
     const all = new Map(first.items.map(item => [item.id, item]))
     for (let page = 2; page <= (first.pagination?.total_pages ?? 1); page++) {
-      const next = await api.get<Page>('/dramas?page=' + page + '&page_size=100')
+      const next = await api.get<Page>('/dramas?page=' + page + '&page_size=100' + hiddenQ)
       for (const item of next.items) all.set(item.id, item)
     }
     return { items: Array.from(all.values()) }
   },
+  listAll: () => dramaAPI.list(true),
   get: (id: number) => api.get(`/dramas/${id}`),
   create: (data: any) => api.post('/dramas', data),
   update: (id: number, data: any) => api.put(`/dramas/${id}`, data),

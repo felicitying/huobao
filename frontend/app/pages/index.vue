@@ -258,7 +258,11 @@ const stylePresets = ref([])
 const withSample = ref(false)
 const creating = ref(false)
 const chosenSample = computed(() => samples.find(s => s.value === form.value.style))
-watch(showCreate, () => { withSample.value = false })
+watch(showCreate, (open) => {
+  withSample.value = false
+  // 每次打开「新建项目」都重新拉取启用的风格，避免设置页关闭某风格后仍显示旧缓存
+  if (open) refreshStylePresets(true)
+})
 
 const aspectRatioOptions = computed(() => ([
   { label: t('index.ratio.landscape'), value: '16:9' },
@@ -373,17 +377,38 @@ async function importCloud(){
   }catch(e){toastError(e)}finally{importing.value=false}
 }
 
-async function load() {
-  loading.value = true
+let stylePresetsFetchedAt = 0
+let stylePresetsInflight = null
+// 只保留启用中的风格预设；若当前选中风格已被禁用/删除，自动回退到第一个可用风格
+async function refreshStylePresets(force = false) {
+  if (!force && Date.now() - stylePresetsFetchedAt < 1500) return
+  if (stylePresetsInflight) return stylePresetsInflight
+  stylePresetsInflight = stylePresetAPI.list()
+    .then((presets) => {
+      const active = (presets || [])
+        .filter(p => p.is_active !== false)
+        .sort((a, b) => (priorityStyles.get(a.value) ?? Infinity) - (priorityStyles.get(b.value) ?? Infinity))
+      stylePresets.value = active
+      stylePresetsFetchedAt = Date.now()
+      if (active.length && !active.some(p => p.value === form.value.style)) {
+        form.value.style = active[0].value
+      }
+      return active
+    })
+    .catch(() => {})
+    .finally(() => { stylePresetsInflight = null })
+  return stylePresetsInflight
+}
+
+let dramasFetchedAt = 0
+async function load(silent = false) {
+  if (!silent) loading.value = true
   try {
-    const [res, presets] = await Promise.all([dramaAPI.list(), stylePresetAPI.list()])
-    dramas.value = res.items || []
-    stylePresets.value = [...(presets || [])].sort((a,b) => (priorityStyles.get(a.value) ?? Infinity) - (priorityStyles.get(b.value) ?? Infinity))
-    if (!form.value.style && stylePresets.value.length) {
-      form.value.style = stylePresets.value[0].value
-    }
+    const [res] = await Promise.all([dramaAPI.list(), refreshStylePresets(!silent)])
+    dramas.value = (res.items || []).filter(d => !d.hidden_at)
+    dramasFetchedAt = Date.now()
   } catch (e) {
-    toastError(e)
+    if (!silent) toastError(e)
   } finally {
     loading.value = false
   }
@@ -448,6 +473,23 @@ function fmtDate(s) {
 onMounted(async () => {
   await load()
   if (new URLSearchParams(location.search).has("styles")) showCreate.value = true
+})
+
+// 从设置页（其它标签页 / bfcache 返回）切回启动台时同步最新启用的风格与项目列表（静默刷新，不闪骨架屏）
+function refreshOnReturn() {
+  if (document.visibilityState !== 'visible') return
+  refreshStylePresets()
+  if (Date.now() - dramasFetchedAt > 1500) load(true)
+}
+onMounted(() => {
+  window.addEventListener('focus', refreshOnReturn)
+  window.addEventListener('pageshow', refreshOnReturn)
+  document.addEventListener('visibilitychange', refreshOnReturn)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', refreshOnReturn)
+  window.removeEventListener('pageshow', refreshOnReturn)
+  document.removeEventListener('visibilitychange', refreshOnReturn)
 })
 
 const INDEX_TOUR = [

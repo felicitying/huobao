@@ -23,7 +23,8 @@ export const sqliteSchemaStatements = [
     metadata TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    deleted_at TEXT
+    deleted_at TEXT,
+    hidden_at TEXT
   )`,
 
   `CREATE TABLE IF NOT EXISTS episodes (
@@ -470,6 +471,11 @@ export function initSqliteSchema(sqlite: Database.Database) {
   const episodeColumns = new Set((sqlite.prepare('PRAGMA table_info(episodes)').all() as { name: string }[]).map(c => c.name))
   for (const name of ['segment_duration_sec', 'storyboard_count']) {
     if (!episodeColumns.has(name)) sqlite.exec(`ALTER TABLE episodes ADD COLUMN ${name} INTEGER`)
+  }
+  // 项目在启动台的隐藏标记：旧库补充可空 hidden_at（NULL = 在启动台显示，非空 = 已隐藏，数据仍保留）
+  const dramaColumns = new Set((sqlite.prepare('PRAGMA table_info(dramas)').all() as { name: string }[]).map(c => c.name))
+  if (!dramaColumns.has('hidden_at')) {
+    sqlite.exec('ALTER TABLE dramas ADD COLUMN hidden_at TEXT')
   }
   if (taskColumns.has('status')) {
     sqlite.exec('CREATE INDEX IF NOT EXISTS idx_sys_task_status ON sys_task (status)')
