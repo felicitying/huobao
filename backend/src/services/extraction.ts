@@ -26,13 +26,13 @@ const keyOf = (episodeId: number, target: string) => `${episodeId}:${target}`
 
 /** 每类资产的提取指令：限定只提取该类型，并要求与已有数据去重合并 */
 const EXTRACT_MESSAGES: Record<ExtractTarget, string> = {
-  characters: '请从本集剧本中提取所有角色信息（外貌需融合性格、含妆造），先用 read_existing_characters 读取项目已有角色（及其默认 styling 与已有 stylings 造型卡），同名或近名（带括号定位/别名，如「林小雨（主角）」与「林小雨」）直接复用已有、不要重复创建。若某角色在本集出现明显不同于默认主妆造的新服装或状态（如晚礼服、战损装、病号服、睡衣、古装等），不要覆盖已有默认 styling，而是将其填入该角色的 stylings 造型卡数组中（每项含 name 与 styling），再用 save_dedup_characters 保存。本次只提取角色，不要提取场景和道具。',
-  scenes: '请从本集剧本中提取所有场景信息（地点、时间、光影等），先用 read_existing_scenes 读取已有场景去重，再用 save_dedup_scenes 保存。本次只提取场景，不要提取角色和道具。',
-  props: '请从本集剧本中提取关键道具——必须同时满足：① 直接推动剧情（出现/交接/损坏/发现会引发情节转折，如凶器、信物、关键文件、定情礼物、证据）；② 值得单独生成白底单品图（分镜会给它特写或反复出现）。若日常用品成为关键线索或触发转折，按关键道具处理。判定三问任一答"是"即放弃：删掉它剧情依然成立吗？它只是随手使用的日常物品（手机、筷子、水杯）吗？它仅是场景陈设（桌椅、灯具）吗？宁可少提不要多提，一集通常 0-3 个，超过 3 个只保留最重要的 3 个，没有就一个都不提取（save_dedup_props 传空数组）。description 只记录物品外貌。先用 read_existing_props 读取已有道具去重，再用 save_dedup_props 保存。本次只提取道具，不要提取角色和场景。',
+  characters: '逐场核对所有可见或有台词的角色，包括参与动作的动物及可见的群体。仅被提到、没有出场也没有声音的人物不列入。外貌需融合性格、含妆造。先用 read_existing_characters 读取项目已有角色（及其默认 styling 与已有 stylings 造型卡），同名或近名（带括号定位/别名，如「林小雨（主角）」与「林小雨」）直接复用已有、不要重复创建。若某角色在本集出现明显不同于默认主妆造的新服装或状态（如晚礼服、战损装、病号服、睡衣、古装等），不要覆盖已有默认 styling，而是将其填入该角色的 stylings 造型卡数组中（每项含 name 与 styling），再用 save_dedup_characters 保存。本次只提取角色，不要提取场景和道具。',
+  scenes: '逐场核对场景头、过场和动作中的空间转换。保留所有实际呈现的地点和时段，并写清年代、环境、光照和固定陈设。本次只提取场景。',
+  props: '逐一检查拿取、携带、使用、交接、开合、特写和状态变化。每件可独立辨认并参与动作或特写的物件单独记录，例如花锄和系在上面的花囊。日用品同样适用，无数量上限。物件的组成部分或同一物件的状态写在描述中；纯布景归场景，常规穿戴归妆造，活体归角色。是否出图由用户另行决定。 本次只提取道具。',
 }
 
 /** 启动异步提取任务（立即返回）；同集同类型已在运行时返回 false；可指定文本模型覆盖 */
-export function startExtraction(episodeId: number, dramaId: number, target: ExtractTarget, opts: { model?: string; configId?: number; fullInventory?: boolean } = {}): boolean {
+export function startExtraction(episodeId: number, dramaId: number, target: ExtractTarget, opts: { model?: string; configId?: number } = {}): boolean {
   const key = keyOf(episodeId, target)
   if (tasks.get(key)?.status === 'running') return false
 
@@ -49,15 +49,12 @@ export function startExtraction(episodeId: number, dramaId: number, target: Extr
       modelOverride: opts.model || undefined,
       textConfigId: opts.configId || undefined,
     })
-    const direction = opts.fullInventory
-      ? '本次是完整资产盘点，不限制数量。先调用 read_script_for_extraction 阅读标准剧本，从头到尾核对出场、动作与转场。按叙事重要性排序，去重后全部保存，不为凑数虚构。先读取本类已有记录。仅处理以下类别：' + ({
-          characters: '所有可见或有台词的角色，含背景群体和参与动作的动物。不要把仅被提到而没有出场的人物当作在场。用 save_dedup_characters 保存外貌及妆造。',
-          scenes: '所有实际出现的场所与时段，写清环境、光照与固定陈设。用 save_dedup_scenes 保存。',
-          props: '所有需要跨镜保持一致的物件，逐项检查触碰、携带、操作、特写、线索及状态变化。明确参与动作的日用品也要记录，不要仅因普通或不引发转折而遗漏。描述物件外观。用 save_dedup_props 保存。',
-        })[target]
-      : EXTRACT_MESSAGES[target]
+    const saveTool = `save_dedup_${target}`
+    const direction = `先调用 read_script_for_extraction 阅读本集标准剧本，再调用 read_existing_${target} 查看同类已有资产。按剧本场次逐段核对后，用 ${saveTool} 保存本集所有符合条件的资产，包括需复用的已有资产；没有则保存空数组。保存成功后结束。
+${EXTRACT_MESSAGES[target]}`
     const result = await agent.generate([{ role: 'user', content: direction }], {
       maxSteps: 20,
+      activeTools: ['read_script_for_extraction', `read_existing_${target}`, saveTool],
       requestContext,
       modelSettings: { maxRetries: 0 },
       // 逐步打印 Agent 进展：调用了哪些工具、输出了什么

@@ -251,6 +251,37 @@ export const sysTask = sqliteTable('sys_task', {
   completedAt: text('completed_at'),
 })
 
+// 生成记录台账（只增不删的历史档案）：任务完成/失败时按 task_id 幂等 upsert 一条快照，
+// 独立于 sys_task（任务列表里删除任务不会影响这里的记录）。
+export const generationRecords = sqliteTable('generation_records', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  taskId: integer('task_id').notNull(),
+  type: text('type').notNull(), // image | video
+  status: text('status').notNull(), // completed | failed
+  provider: text('provider'),
+  model: text('model'),
+  dramaId: integer('drama_id'),
+  dramaTitle: text('drama_title'),
+  episodeId: integer('episode_id'),
+  episodeNumber: integer('episode_number'),
+  episodeTitle: text('episode_title'),
+  targetType: text('target_type'), // character | styling | scene | prop | storyboard
+  targetId: integer('target_id'),
+  targetName: text('target_name'),
+  storyboardNumber: integer('storyboard_number'),
+  prompt: text('prompt'),
+  resultUrl: text('result_url'),
+  localPath: text('local_path'),
+  errorCode: text('error_code'),
+  errorMsg: text('error_msg'),
+  costInfo: text('cost_info'),
+  createdAt: text('created_at'),
+  completedAt: text('completed_at'),
+  durationMs: integer('duration_ms'),
+  recordedAt: text('recorded_at').notNull(),
+  updatedAt: text('updated_at'),
+})
+
 export const videoMerges = sqliteTable('video_merges', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   episodeId: integer('episode_id'),

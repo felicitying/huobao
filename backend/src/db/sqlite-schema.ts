@@ -258,6 +258,41 @@ export const sqliteSchemaStatements = [
   `CREATE INDEX IF NOT EXISTS idx_sys_task_drama_id ON sys_task (drama_id)`,
   `CREATE INDEX IF NOT EXISTS idx_sys_task_storyboard_id ON sys_task (storyboard_id)`,
 
+  // 生成记录台账：每一条完成/失败的生成任务都会写入（按 task_id 幂等 upsert），
+  // 与可删除的 sys_task 分离；项目/剧集/资产改名或删除后记录仍保留当时快照，设置页「生成记录」随时可查。
+  `CREATE TABLE IF NOT EXISTS generation_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    status TEXT NOT NULL,
+    provider TEXT,
+    model TEXT,
+    drama_id INTEGER,
+    drama_title TEXT,
+    episode_id INTEGER,
+    episode_number INTEGER,
+    episode_title TEXT,
+    target_type TEXT,
+    target_id INTEGER,
+    target_name TEXT,
+    storyboard_number INTEGER,
+    prompt TEXT,
+    result_url TEXT,
+    local_path TEXT,
+    error_code TEXT,
+    error_msg TEXT,
+    cost_info TEXT,
+    created_at TEXT,
+    completed_at TEXT,
+    duration_ms INTEGER,
+    recorded_at TEXT NOT NULL,
+    updated_at TEXT
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_generation_records_task_id ON generation_records (task_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_generation_records_created_at ON generation_records (created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_generation_records_type ON generation_records (type)`,
+  `CREATE INDEX IF NOT EXISTS idx_generation_records_drama_id ON generation_records (drama_id)`,
+
   `CREATE TABLE IF NOT EXISTS video_merges (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     episode_id INTEGER,

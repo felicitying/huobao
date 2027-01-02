@@ -4,9 +4,9 @@ import { composeAssetPrompt } from '../src/services/asset-direction.js'
 import { stylePresetSeeds } from '../src/db/sqlite-schema.js'
 import { readFileSync,existsSync } from 'node:fs'
 
-test('88 styles retain their own medium across three asset types and unrelated stories',()=>{
+test('93 styles retain their own medium across three asset types and unrelated stories',()=>{
   const samples=JSON.parse(readFileSync(new URL('../../frontend/app/style-samples.json',import.meta.url),'utf8'))
-  assert.equal(samples.length,88)
+  assert.equal(samples.length,93)
   const known=stylePresetSeeds.map(s=>s.prompt)
   for(const {value,prompt} of samples){
     assert.equal(stylePresetSeeds.find(s=>s.value===value)?.prompt,prompt)

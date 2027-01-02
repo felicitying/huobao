@@ -8,6 +8,7 @@ import { resolveGenerationConfig } from '../services/ai.js'
 import { getDramaStylePrompt } from '../services/style-preset.js'
 import { resolveStoryboardVoiceReferences } from '../services/character-voice-references.js'
 import { logTaskError, logTaskPayload, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
+import { listGenerationRecords } from '../services/generation-records.js'
 
 const app = new Hono()
 
@@ -344,6 +345,25 @@ app.post('/', async (c) => {
   } catch (err: any) {
     logTaskError('TaskAPI', 'generate', { type, error: err.message })
     return badRequest(c, err.message)
+  }
+})
+
+// GET /tasks/records — 设置页「生成记录」历史台账（持久化、只读；任务被删除也不影响这里的记录）
+// 必须注册在 GET /tasks/:id 之前，否则 records 会被当成 :id 解析。
+app.get('/records', async (c) => {
+  try {
+    const data = await listGenerationRecords({
+      type: c.req.query('type') || undefined,
+      status: c.req.query('status') || undefined,
+      q: c.req.query('q') || undefined,
+      dramaId: c.req.query('drama_id') ? Number(c.req.query('drama_id')) : undefined,
+      page: c.req.query('page') ? Number(c.req.query('page')) : undefined,
+      pageSize: c.req.query('page_size') ? Number(c.req.query('page_size')) : undefined,
+      order: c.req.query('order') === 'asc' ? 'asc' : undefined,
+    })
+    return success(c, data)
+  } catch (err: any) {
+    return badRequest(c, err?.message || '查询生成记录失败')
   }
 })
 

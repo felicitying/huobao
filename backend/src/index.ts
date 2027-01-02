@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import { configureGlobalHttpDispatcher } from './utils/http-client.js'
+import { configureGlobalHttpDispatcher, resolveProxyUrl } from './utils/http-client.js'
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono } from 'hono'
@@ -29,6 +29,7 @@ import auth from './routes/auth.js'
 import { apiAuthMiddleware, staticAuthMiddleware } from './middleware/auth.js'
 import { requestLogger, errorHandler } from './middleware/logger.js'
 import { resumeInterruptedTasks } from './services/generation.js'
+import { backfillGenerationRecords } from './services/generation-records.js'
 import { warmupFiremuxCatalog } from './services/firemux-pricing.js'
 import { db, schema } from './db/index.js'
 import { STORAGE_ROOT } from './utils/paths.js'
@@ -40,8 +41,21 @@ const projectRoot = path.basename(candidateTwoUp) === 'backend'
   ? path.resolve(__dirname, '../../..')
   : candidateTwoUp
 
+// 自适应网络：未显式配置代理时自动探测本机可用代理端口；探测不到则直连。
+// 显式环境变量（HTTP_PROXY/HTTPS_PROXY）优先，尊重系统/Shell 已设代理。
+const hasExplicitProxy = Boolean(
+  process.env.HTTP_PROXY || process.env.HTTPS_PROXY || process.env.http_proxy || process.env.https_proxy,
+)
+if (!hasExplicitProxy) {
+  const detectedProxy = await resolveProxyUrl(process.env)
+  if (detectedProxy) {
+    process.env.HTTP_PROXY = detectedProxy
+    process.env.HTTPS_PROXY = detectedProxy
+  }
+}
+
 const httpCfg = configureGlobalHttpDispatcher()
-console.log(`🌐 HTTP dispatcher ready (connectTimeout=${httpCfg.connectTimeoutMs}ms, headersTimeout=${httpCfg.headersTimeoutMs}ms, proxy=${httpCfg.proxyEnabled ? 'env' : 'direct'})`)
+console.log(`🌐 HTTP dispatcher ready (connectTimeout=${httpCfg.connectTimeoutMs}ms, headersTimeout=${httpCfg.headersTimeoutMs}ms, proxy=${httpCfg.proxyEnabled ? httpCfg.proxyUrl : 'direct'})`)
 
 const app = new Hono()
 
@@ -104,6 +118,8 @@ const port = Number(process.env.PORT || 5679)
 console.log(`🚀 Huobao Drama TS server on http://localhost:${port}`)
 
 await resumeInterruptedTasks()
+// 生成记录台账：把历史 sys_task 已到终态的任务补进 generation_records（幂等，只补缺）
+await backfillGenerationRecords()
 
 const server = serve({ fetch: app.fetch, port, ...(process.env.HUOBAO_LOOPBACK === '1' ? { hostname: '127.0.0.1' } : {}) })
 // Node.js http.Server 默认 requestTimeout = 300s，会强断超长 SSE 流（如长剧本多批分镜拆分）

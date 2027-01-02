@@ -9,12 +9,49 @@
  * 5. 提供严格的「发包前建连错误」判定与 Firemux .com <-> .cn 自动节点容灾切换。
  */
 import { Agent, EnvHttpProxyAgent, setGlobalDispatcher, type Dispatcher } from 'undici'
+import net from 'node:net'
 
 const DEFAULT_CONNECT_TIMEOUT_MS = 30_000
 const DEFAULT_HEADERS_TIMEOUT_MS = 600_000
 const DEFAULT_BODY_TIMEOUT_MS = 600_000
 const DEFAULT_KEEP_ALIVE_TIMEOUT_MS = 4_000
 const DEFAULT_KEEP_ALIVE_MAX_TIMEOUT_MS = 15_000
+
+/**
+ * 常见本地代理（xray / clash / v2ray / sing-box 等）监听端口，用于在未显式配置
+ * HTTP_PROXY/HTTPS_PROXY 时自动探测可用代理。可用 HUOBAO_PROXY_PORTS 覆盖（逗号分隔）。
+ */
+const DEFAULT_PROXY_PORTS = [
+  1080, 1087, 1088, 1089, 1090, 1097, 1098, 1099,
+  1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110,
+  2080, 7890, 7897, 10808, 10809,
+]
+
+function parseProxyPorts(env: NodeJS.ProcessEnv): number[] {
+  const raw = (env.HUOBAO_PROXY_PORTS || '').trim()
+  if (raw) {
+    return raw.split(',').map(s => Number(s.trim())).filter(n => Number.isFinite(n) && n > 0 && n < 65536)
+  }
+  return DEFAULT_PROXY_PORTS
+}
+
+/** TCP 探活本机某端口是否在监听（代理候选）。 */
+function tcpProbe(host: string, port: number, timeoutMs: number): Promise<boolean> {
+  return new Promise(resolve => {
+    const sock = net.connect({ host, port })
+    let done = false
+    const finish = (ok: boolean) => {
+      if (done) return
+      done = true
+      sock.destroy()
+      resolve(ok)
+    }
+    sock.setTimeout(timeoutMs)
+    sock.once('connect', () => finish(true))
+    sock.once('timeout', () => finish(false))
+    sock.once('error', () => finish(false))
+  })
+}
 
 /**
  * 100% 发生在 HTTP 请求体发往服务端之前的建连/解析错误码。
@@ -36,8 +73,6 @@ const PRE_REQUEST_CONNECT_ERROR_NAMES = new Set([
   'ConnectTimeoutError',
 ])
 
-let configured = false
-
 function parsePositiveInt(raw: string | undefined, fallback: number): number {
   if (!raw) return fallback
   const n = Number(raw)
@@ -49,10 +84,49 @@ export interface GlobalHttpConfigResult {
   connectTimeoutMs: number
   headersTimeoutMs: number
   bodyTimeoutMs: number
+  /** 实际生效的代理 URL（探测/环境变量），直连时为 null。 */
+  proxyUrl: string | null
+}
+
+let configured = false
+let proxyDispatcher: Dispatcher | null = null
+let directDispatcher: Dispatcher | null = null
+let currentProxyEnabled = false
+let currentProxyUrl: string | null = null
+
+function readProxyFromEnv(env: NodeJS.ProcessEnv): {
+  httpProxy: string
+  httpsProxy: string
+  noProxy: string
+  proxyEnabled: boolean
+} {
+  const httpProxy = (env.HTTP_PROXY || env.http_proxy || '').trim()
+  const httpsProxy = (env.HTTPS_PROXY || env.https_proxy || '').trim()
+  const noProxy = (env.NO_PROXY || env.no_proxy || '').trim()
+  return { httpProxy, httpsProxy, noProxy, proxyEnabled: Boolean(httpProxy || httpsProxy) }
+}
+
+/**
+ * 解析应使用的代理 URL：优先显式环境变量（HTTP_PROXY/HTTPS_PROXY）；未配置时
+ * 自动探测本机常见代理端口，返回第一个监听中的端口；都不可用返回 null（直连）。
+ */
+export async function resolveProxyUrl(
+  env: NodeJS.ProcessEnv = process.env,
+  probeTimeoutMs = 600,
+): Promise<string | null> {
+  const explicit = (env.HTTPS_PROXY || env.https_proxy || env.HTTP_PROXY || env.http_proxy || '').trim()
+  if (explicit) return explicit
+  for (const port of parseProxyPorts(env)) {
+    if (await tcpProbe('127.0.0.1', port, probeTimeoutMs)) {
+      return `http://127.0.0.1:${port}`
+    }
+  }
+  return null
 }
 
 /**
  * 配置 Node 全局 fetch（undici）Dispatcher。幂等，默认进程启动时调用一次。
+ * 同时保留代理与直连两套 dispatcher，供请求在代理/直连之间自动回退。
  */
 export function configureGlobalHttpDispatcher(
   env: NodeJS.ProcessEnv = process.env,
@@ -61,13 +135,10 @@ export function configureGlobalHttpDispatcher(
   const connectTimeoutMs = parsePositiveInt(env.HUOBAO_CONNECT_TIMEOUT_MS, DEFAULT_CONNECT_TIMEOUT_MS)
   const headersTimeoutMs = parsePositiveInt(env.HUOBAO_HEADERS_TIMEOUT_MS, DEFAULT_HEADERS_TIMEOUT_MS)
   const bodyTimeoutMs = parsePositiveInt(env.HUOBAO_BODY_TIMEOUT_MS, DEFAULT_BODY_TIMEOUT_MS)
-  const httpProxy = (env.HTTP_PROXY || env.http_proxy || '').trim()
-  const httpsProxy = (env.HTTPS_PROXY || env.https_proxy || '').trim()
-  const noProxy = (env.NO_PROXY || env.no_proxy || '').trim()
-  const proxyEnabled = Boolean(httpProxy || httpsProxy)
+  const { httpProxy, httpsProxy, noProxy, proxyEnabled } = readProxyFromEnv(env)
 
   if (configured && !force) {
-    return { proxyEnabled, connectTimeoutMs, headersTimeoutMs, bodyTimeoutMs }
+    return { proxyEnabled: currentProxyEnabled, connectTimeoutMs, headersTimeoutMs, bodyTimeoutMs, proxyUrl: currentProxyUrl }
   }
 
   const commonOptions = {
@@ -82,18 +153,31 @@ export function configureGlobalHttpDispatcher(
     keepAliveMaxTimeout: DEFAULT_KEEP_ALIVE_MAX_TIMEOUT_MS,
   }
 
-  const dispatcher: Dispatcher = proxyEnabled
-    ? new EnvHttpProxyAgent({
-        ...commonOptions,
-        ...(httpProxy ? { httpProxy } : {}),
-        ...(httpsProxy ? { httpsProxy } : {}),
-        ...(noProxy ? { noProxy } : {}),
-      })
-    : new Agent(commonOptions)
+  directDispatcher = new Agent(commonOptions)
 
-  setGlobalDispatcher(dispatcher)
+  if (proxyEnabled) {
+    proxyDispatcher = new EnvHttpProxyAgent({
+      ...commonOptions,
+      ...(httpProxy ? { httpProxy } : {}),
+      ...(httpsProxy ? { httpsProxy } : {}),
+      ...(noProxy ? { noProxy } : {}),
+    })
+    setGlobalDispatcher(proxyDispatcher)
+    currentProxyUrl = httpsProxy || httpProxy
+  } else {
+    proxyDispatcher = null
+    setGlobalDispatcher(directDispatcher)
+    currentProxyUrl = null
+  }
+
+  currentProxyEnabled = proxyEnabled
   configured = true
-  return { proxyEnabled, connectTimeoutMs, headersTimeoutMs, bodyTimeoutMs }
+  return { proxyEnabled, connectTimeoutMs, headersTimeoutMs, bodyTimeoutMs, proxyUrl: currentProxyUrl }
+}
+
+/** 供运行时在代理 / 直连 dispatcher 之间切换回退。 */
+export function getHttpDispatchers(): { proxyDispatcher: Dispatcher | null; directDispatcher: Dispatcher | null; proxyEnabled: boolean } {
+  return { proxyDispatcher, directDispatcher, proxyEnabled: currentProxyEnabled }
 }
 
 /**
@@ -188,13 +272,23 @@ export async function fetchWithConnectRetry(
   const backoffMs = options.backoffMs ?? [800, 2500]
   const allowFailover = options.allowFiremuxFailover ?? true
   const doFetch = options.fetchImpl ?? fetch
+  const dispatchers = getHttpDispatchers()
 
   let currentUrl = url
   let swapped = false
+  // 当前走哪套 dispatcher；代理可用时默认走代理，建连失败后在代理/直连间自动翻转。
+  let dispatcherKind: 'proxy' | 'direct' = dispatchers.proxyEnabled && dispatchers.proxyDispatcher ? 'proxy' : 'direct'
+
+  const dispatcherFor = (kind: 'proxy' | 'direct') =>
+    kind === 'proxy' ? dispatchers.proxyDispatcher : dispatchers.directDispatcher
 
   for (let attempt = 0; ; attempt++) {
+    const dispatcher = dispatcherFor(dispatcherKind)
+    const reqInit: RequestInit = dispatcher
+      ? ({ ...init, dispatcher } as RequestInit)
+      : init
     try {
-      return await doFetch(currentUrl, init)
+      return await doFetch(currentUrl, reqInit)
     } catch (err) {
       if (attempt >= maxRetries || !isPreRequestConnectError(err)) {
         throw err
@@ -207,6 +301,14 @@ export async function fetchWithConnectRetry(
           swapped = true
           failover = true
         }
+      }
+      // 代理/直连自动回退：代理建连失败切直连，直连建连失败切回代理（若代理可用）。
+      if (dispatcherKind === 'proxy' && dispatchers.directDispatcher) {
+        dispatcherKind = 'direct'
+        failover = true
+      } else if (dispatcherKind === 'direct' && dispatchers.proxyDispatcher) {
+        dispatcherKind = 'proxy'
+        failover = true
       }
       const delayMs = backoffMs[attempt] ?? backoffMs[backoffMs.length - 1] ?? 2000
       options.onRetry?.({

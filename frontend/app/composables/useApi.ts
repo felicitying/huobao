@@ -63,7 +63,7 @@ export const episodeAPI = {
   props: (id: number) => api.get(`/episodes/${id}/props`),
   storyboards: (id: number) => api.get(`/episodes/${id}/storyboards`),
   pipelineStatus: (id: number) => api.get(`/episodes/${id}/pipeline-status`),
-  extract: (id: number, target: string, model?: string, configId?: number) => api.post(`/episodes/${id}/extract`, { target, full_inventory: true, model: model || undefined, config_id: configId || undefined }),
+  extract: (id: number, target: string, model?: string, configId?: number) => api.post(`/episodes/${id}/extract`, { target, model: model || undefined, config_id: configId || undefined }),
   extractStatus: (id: number) => api.get(`/episodes/${id}/extract-status`),
   generateVideoPrompts: (id: number, model?: string, configId?: number, storyboardIds?: number[]) => api.post(`/episodes/${id}/generate-video-prompts`, { model: model || undefined, config_id: configId || undefined, storyboard_ids: storyboardIds?.length ? storyboardIds : undefined }),
   videoPromptsStatus: (id: number) => api.get(`/episodes/${id}/video-prompts-status`),
@@ -137,6 +137,18 @@ export const taskAPI = {
   },
   // 按集聚合生成任务（sys_task + video_merges）
   listByEpisode: (episodeId: number) => api.get<{ tasks: any[]; merges: any[] }>(`/episodes/${episodeId}/generation-tasks`),
+  // 设置页「生成记录」：持久化历史台账（完成/失败的每条生成都留存，分页 + 过滤）
+  records: (params?: { type?: string; status?: string; q?: string; page?: number; page_size?: number; drama_id?: number; order?: 'asc' | 'desc' }) => {
+    const query = new URLSearchParams()
+    if (params?.type) query.set('type', params.type)
+    if (params?.status) query.set('status', params.status)
+    if (params?.q) query.set('q', params.q)
+    if (params?.page) query.set('page', String(params.page))
+    if (params?.page_size) query.set('page_size', String(params.page_size))
+    if (params?.drama_id) query.set('drama_id', String(params.drama_id))
+    if (params?.order) query.set('order', params.order)
+    return api.get<any>(`/tasks/records${query.size ? `?${query.toString()}` : ''}`)
+  },
   // 视频分段计划预览（当前视频模型单次时长策略 + 分段列表）
   videoPlan: (data: { duration: number; config_id?: number; model?: string }) => api.post('/tasks/video-plan', data),
 }

@@ -5,6 +5,7 @@ import {
   extractNetworkErrorCodes,
   fetchWithConnectRetry,
   isPreRequestConnectError,
+  resolveProxyUrl,
   swapFiremuxOrigin,
 } from '../src/utils/http-client.ts'
 import { safeTaskError } from '../src/services/video-download.ts'
@@ -141,4 +142,14 @@ test('configureGlobalHttpDispatcher registers undici dispatcher for direct and p
   const proxied = configureGlobalHttpDispatcher({ HTTPS_PROXY: 'http://127.0.0.1:7890' }, true)
   assert.equal(proxied.proxyEnabled, true)
   assert.ok((globalThis as any)[sym])
+})
+
+test('resolveProxyUrl prefers explicit env proxy and skips port scanning', async () => {
+  const p = await resolveProxyUrl({ HTTPS_PROXY: 'http://127.0.0.1:9999' }, 10)
+  assert.equal(p, 'http://127.0.0.1:9999')
+})
+
+test('resolveProxyUrl returns null when no explicit proxy and probe ports are unreachable', async () => {
+  const p = await resolveProxyUrl({ HUOBAO_PROXY_PORTS: '1' }, 30)
+  assert.equal(p, null)
 })

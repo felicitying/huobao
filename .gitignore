@@ -18,6 +18,8 @@ backend/dist/
 
 # Logs
 *.log
+*.err
+logs/
 
 # OS
 .DS_Store

@@ -77,7 +77,7 @@ function requireIds(context: ToolContext): { episodeId: number; dramaId: number 
 // 1. 读取剧本内容
 const readScriptForExtraction = createTool({
   id: 'read_script_for_extraction',
-  description: 'Read the formatted screenplay for character/scene extraction.',
+  description: 'Read the saved standard screenplay for character, scene and prop extraction.',
   inputSchema: z.object({}),
   execute: async (_input, context) => {
     const ids = requireIds(context)
@@ -86,8 +86,9 @@ const readScriptForExtraction = createTool({
     const [ep] = await db.select().from(schema.episodes)
       .where(eq(schema.episodes.id, episodeId))
     if (!ep) return { error: 'Episode not found' }
-    const content = ep.scriptContent || ep.content
-    if (!content) return { error: 'Episode has no script content' }
+    if (ep.dramaId !== dramaId) return { error: 'Episode does not belong to the project' }
+    const content = ep.scriptContent
+    if (!content?.trim()) return { error: 'Episode has no saved standard screenplay' }
     logTaskSuccess('ExtractTool', 'read-script', { episodeId, dramaId, scriptLength: content.length })
     return { script: content }
   },

@@ -29,6 +29,7 @@ import { sliceVideoPromptForParts } from './video-prompt-slice.js'
 import { getHxyVideoModelSeconds } from './adapters/hxyyds.js'
 import { resolveStoryboardVoiceReferences } from './character-voice-references.js'
 import { concatVideoFiles } from './ffmpeg-merge.js'
+import { recordTaskOutcome } from './generation-records.js'
 
 type TaskType = 'image' | 'video'
 
@@ -746,6 +747,8 @@ async function failTask(id: number, message: string, code?: string) {
   await db.update(schema.sysTask)
     .set({ status: 'failed', costInfo: null, errorMsg: safeTaskError(message), ...(code ? { errorCode: code } : {}), updatedAt: now() })
     .where(eq(schema.sysTask.id, id))
+  // 失败同样是「生成过的记录」：写入设置页的生成记录台账（不可被任务删除影响）
+  await recordTaskOutcome(id)
 }
 
 type SysTaskRecord = typeof schema.sysTask.$inferSelect
@@ -875,6 +878,7 @@ async function handleImageComplete(
     })
     .where(eq(schema.sysTask.id, record.id))
 
+  await recordTaskOutcome(record.id)
   logTaskSuccess('ImageTask', 'downloaded', {
     id: record.id,
     provider: record.provider,
@@ -914,6 +918,7 @@ async function handleImageCompleteBase64(
     })
     .where(eq(schema.sysTask.id, record.id))
 
+  await recordTaskOutcome(record.id)
   logTaskSuccess('ImageTask', 'saved-base64', {
     id: record.id,
     provider: record.provider,
@@ -1043,6 +1048,7 @@ async function handleVideoComplete(
         return
       }
     }
+    await recordTaskOutcome(record.id)
     if (cost) {
       logTaskSuccess('VideoTask', 'firemux-cost', {
         id: record.id,

@@ -349,6 +349,273 @@
           <MediaRelayCard />
         </div>
 
+        <!-- ===== 生成记录（持久化台账：每次生图/生视频都会留存，随时可查） ===== -->
+        <div v-else-if="tab === 'records'" class="settings-scroll">
+          <div class="settings-head">
+            <h2 class="settings-title">{{ t('settings.records.title') }}</h2>
+            <p class="settings-desc">{{ t('settings.records.desc') }}</p>
+          </div>
+          <section class="card records-card">
+            <div class="records-toolbar">
+              <div class="records-chips" role="group" :aria-label="t('settings.records.typeAll')">
+                <button
+                  v-for="ft in recordTypeFilters"
+                  :key="ft.value"
+                  type="button"
+                  :class="['records-chip', { on: recordType === ft.value }]"
+                  :aria-pressed="recordType === ft.value"
+                  @click="setRecordType(ft.value)"
+                >{{ ft.label }}</button>
+              </div>
+              <div class="records-chips" role="group" :aria-label="t('settings.records.statusAll')">
+                <button
+                  v-for="fs in recordStatusFilters"
+                  :key="fs.value"
+                  type="button"
+                  :class="['records-chip', { on: recordStatus === fs.value }, fs.value && 'is-' + fs.value]"
+                  :aria-pressed="recordStatus === fs.value"
+                  @click="setRecordStatus(fs.value)"
+                >
+                  <span v-if="fs.value" :class="['records-chip-dot', 'is-' + fs.value]" />
+                  {{ fs.label }}<span class="records-chip-n">{{ fs.count }}</span>
+                </button>
+              </div>
+              <div class="records-tools">
+                <label class="records-search">
+                  <Search :size="14" class="records-search-ico" />
+                  <input
+                    v-model="recordQuery"
+                    type="search"
+                    :placeholder="t('settings.records.searchPlaceholder')"
+                    @keyup.enter="loadRecords(true)"
+                    @input="onRecordQueryInput"
+                  />
+                  <button v-if="recordQuery" type="button" class="records-search-clear" :aria-label="t('settings.records.clearSearch')" @click="clearRecordQuery"><X :size="12" /></button>
+                </label>
+                <button
+                  type="button"
+                  class="records-tool-btn"
+                  :title="recordOrder === 'desc' ? t('settings.records.sortDesc') : t('settings.records.sortAsc')"
+                  :aria-label="recordOrder === 'desc' ? t('settings.records.sortDesc') : t('settings.records.sortAsc')"
+                  @click="toggleRecordOrder"
+                >
+                  <ArrowDownWideNarrow v-if="recordOrder === 'desc'" :size="15" />
+                  <ArrowUpWideNarrow v-else :size="15" />
+                </button>
+                <button
+                  type="button"
+                  class="records-tool-btn"
+                  :title="t('common.refresh')"
+                  :aria-label="t('common.refresh')"
+                  :disabled="recordsLoading"
+                  @click="loadRecords(true)"
+                >
+                  <RefreshCw :size="15" :class="{ 'animate-spin': recordsLoading }" />
+                </button>
+              </div>
+            </div>
+
+            <div v-if="recordsLoading && !records.length" class="records-empty">
+              <Loader2 :size="22" class="animate-spin" />
+              <span>{{ t('common.loading') }}</span>
+            </div>
+            <div v-else-if="!records.length" class="records-empty">
+              <div class="records-empty-ico"><Inbox :size="24" /></div>
+              <div class="records-empty-title">{{ recordHasFilter ? t('settings.records.emptyFiltered') : t('settings.records.empty') }}</div>
+              <div class="records-empty-desc">{{ recordHasFilter ? t('settings.records.emptyFilteredDesc') : t('settings.records.emptyDesc') }}</div>
+              <button v-if="recordHasFilter" type="button" class="btn btn-sm records-empty-reset" @click="resetRecordFilters">{{ t('settings.records.resetFilters') }}</button>
+            </div>
+            <div v-else class="records-list">
+              <section v-for="g in recordGroups" :key="g.key" class="record-group">
+                <header class="record-group-head">
+                  <span class="record-group-label">{{ g.label }}</span>
+                  <span class="record-group-line" />
+                  <span class="record-group-n">{{ g.items.length }}</span>
+                </header>
+                <div class="record-grid">
+                  <article
+                    v-for="r in g.items"
+                    :key="r.id"
+                    :class="['record-card', 'is-' + r.status]"
+                    role="button"
+                    tabindex="0"
+                    @click="openRecordDetail(r)"
+                    @keydown.enter.prevent="openRecordDetail(r)"
+                  >
+                    <div class="record-card-media" @click.stop="openRecordPreview(r)">
+                      <template v-if="recordPreviewUrl(r)">
+                        <img
+                          v-if="r.type === 'image'"
+                          :src="thumbOf(recordPreviewUrl(r))"
+                          :alt="recordName(r)"
+                          loading="lazy"
+                          @error="thumbFallback($event, recordPreviewUrl(r))"
+                        />
+                        <img v-else-if="posterOf(recordPreviewUrl(r))" :src="posterOf(recordPreviewUrl(r))" :alt="recordName(r)" loading="lazy" />
+                        <div v-else class="record-card-ph"><Play :size="22" /></div>
+                      </template>
+                      <div v-else class="record-card-ph">
+                        <Loader2 v-if="r.status !== 'failed'" :size="20" class="animate-spin" />
+                        <span v-else class="record-card-fail">!</span>
+                      </div>
+                      <span class="record-ktag">{{ recordKindTag(r) }}</span>
+                      <span v-if="recordPreviewUrl(r)" class="record-zoom"><Search :size="15" /></span>
+                    </div>
+
+                    <div class="record-card-body">
+                      <div class="record-card-line">
+                        <strong class="record-card-title truncate" :title="recordName(r)">{{ recordName(r) }}</strong>
+                        <span :class="['record-status', 'is-' + r.status]">
+                          <span class="dot" />
+                          {{ r.status === 'completed' ? t('episode.status.done') : t('episode.status.failed') }}
+                        </span>
+                      </div>
+                      <div class="record-card-sub truncate" :title="recordSubline(r)">{{ recordSubline(r) }}</div>
+                      <div v-if="r.errorMsg" class="record-card-error truncate" :title="r.errorMsg">{{ r.errorMsg }}</div>
+                      <div v-else class="record-card-meta">
+                        <span class="record-card-model truncate" :title="r.model || ''">{{ r.model || '—' }}</span>
+                        <span v-if="r.provider" class="record-card-provider truncate" :title="r.provider">{{ r.provider }}</span>
+                      </div>
+                      <div class="record-card-foot">
+                        <span class="record-card-time" :title="recordTimeFull(r.createdAt)">{{ recordTime(r.createdAt) }}</span>
+                        <span class="record-card-dur">{{ recordDurationText(r) }}</span>
+                        <span class="record-card-id mono">#{{ r.taskId }}</span>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </section>
+            </div>
+
+            <div v-if="records.length || recordsTotal > 0" class="records-foot">
+              <span class="config-sub">{{ t('settings.records.total', { n: recordsTotal }) }}</span>
+              <button v-if="records.length < recordsTotal" type="button" class="btn btn-sm" :disabled="recordsLoading" @click="loadRecords(false)">
+                <Loader2 v-if="recordsLoading" :size="12" class="animate-spin" />
+                {{ t('settings.records.loadMore') }}
+                <span class="records-foot-rest">· {{ t('settings.records.remaining', { n: recordsTotal - records.length }) }}</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- 记录详情抽屉：大图 + 元信息 + 完整提示词 -->
+          <Teleport to="body">
+            <div v-if="recordDetail" class="rec-drawer-overlay" @click.self="closeRecordDetail">
+              <aside class="rec-drawer" role="dialog" aria-modal="true" :aria-label="t('settings.records.detailTitle')">
+                <header class="rec-drawer-head">
+                  <div class="rec-drawer-heading">
+                    <span class="rec-drawer-kind">{{ recordKindLabel(recordDetail) }}</span>
+                    <h3 class="rec-drawer-title truncate">{{ recordTitle(recordDetail) }}</h3>
+                  </div>
+                  <span :class="['record-status', 'is-' + recordDetail.status]">
+                    <span class="dot" />
+                    {{ recordDetail.status === 'completed' ? t('episode.status.done') : t('episode.status.failed') }}
+                  </span>
+                  <button type="button" class="btn btn-ghost btn-icon" :aria-label="t('common.close')" @click="closeRecordDetail"><X :size="16" /></button>
+                </header>
+
+                <div class="rec-drawer-body">
+                  <div
+                    :class="['rec-drawer-media', { 'is-clickable': !!recordPreviewUrl(recordDetail) }]"
+                    @click="recordPreviewUrl(recordDetail) && openRecordPreview(recordDetail)"
+                  >
+                    <template v-if="recordPreviewUrl(recordDetail)">
+                      <video
+                        v-if="recordDetail.type === 'video'"
+                        :src="recordPreviewUrl(recordDetail)"
+                        :poster="posterOf(recordPreviewUrl(recordDetail)) || undefined"
+                        controls
+                        preload="metadata"
+                        playsinline
+                      />
+                      <img v-else :src="recordPreviewUrl(recordDetail)" :alt="recordTitle(recordDetail)" />
+                    </template>
+                    <div v-else class="rec-drawer-media-ph">
+                      <span v-if="recordDetail.status === 'failed'" class="rec-drawer-media-fail">!</span>
+                      <Loader2 v-else :size="22" class="animate-spin" />
+                    </div>
+                    <span v-if="recordPreviewUrl(recordDetail) && recordDetail.type === 'image'" class="rec-drawer-media-hint"><Search :size="12" /> {{ t('settings.records.clickEnlarge') }}</span>
+                  </div>
+
+                  <dl class="rec-facts">
+                    <div v-if="recordDetail.dramaTitle" class="rec-fact">
+                      <dt>{{ t('settings.records.fieldProject') }}</dt>
+                      <dd>{{ recordDetail.dramaTitle }}</dd>
+                    </div>
+                    <div v-if="recordDetail.episodeNumber != null" class="rec-fact">
+                      <dt>{{ t('settings.records.fieldEpisode') }}</dt>
+                      <dd>{{ t('settings.records.episodeNo', { n: recordDetail.episodeNumber }) }}{{ recordDetail.episodeTitle ? ' · ' + recordDetail.episodeTitle : '' }}</dd>
+                    </div>
+                    <div class="rec-fact">
+                      <dt>{{ t('settings.records.fieldModel') }}</dt>
+                      <dd>{{ recordDetail.model || '—' }}<span v-if="recordDetail.provider" class="rec-fact-dim"> · {{ recordDetail.provider }}</span></dd>
+                    </div>
+                    <div class="rec-fact">
+                      <dt>{{ t('settings.records.fieldTask') }}</dt>
+                      <dd class="mono">#{{ recordDetail.taskId }}</dd>
+                    </div>
+                    <div class="rec-fact">
+                      <dt>{{ t('settings.records.fieldCreated') }}</dt>
+                      <dd>{{ recordTimeFull(recordDetail.createdAt) }}</dd>
+                    </div>
+                    <div v-if="recordDetail.durationMs != null" class="rec-fact">
+                      <dt>{{ t('settings.records.fieldElapsed') }}</dt>
+                      <dd>{{ recordDuration(recordDetail.durationMs) }}</dd>
+                    </div>
+                    <div v-if="recordCostText(recordDetail)" class="rec-fact">
+                      <dt>{{ t('settings.records.fieldCost') }}</dt>
+                      <dd class="mono">{{ recordCostText(recordDetail) }}</dd>
+                    </div>
+                    <div v-if="recordFileText(recordDetail)" class="rec-fact is-wide">
+                      <dt>{{ t('settings.records.fieldFile') }}</dt>
+                      <dd class="mono rec-fact-path" :title="recordFileText(recordDetail)">{{ recordFileText(recordDetail) }}</dd>
+                    </div>
+                  </dl>
+
+                  <div v-if="recordDetail.errorMsg" class="rec-drawer-error">
+                    <div class="rec-drawer-error-title">{{ t('settings.records.fieldError') }}</div>
+                    <div class="rec-drawer-error-text">{{ recordDetail.errorMsg }}</div>
+                  </div>
+
+                  <section class="rec-drawer-prompt">
+                    <div class="rec-drawer-sec-head">
+                      <span class="rec-drawer-sec-title">{{ t('settings.records.promptLabel') }}</span>
+                      <button
+                        v-if="recordDetail.prompt"
+                        type="button"
+                        class="btn btn-sm"
+                        @click="copyRecordPrompt(recordDetail)"
+                      >
+                        <Check v-if="recordPromptCopied" :size="12" />
+                        <Copy v-else :size="12" />
+                        {{ recordPromptCopied ? t('settings.records.copied') : t('settings.records.copyPrompt') }}
+                      </button>
+                    </div>
+                    <div class="rec-drawer-prompt-text" :class="{ 'is-empty': !recordDetail.prompt }">{{ recordDetail.prompt || t('settings.records.noPrompt') }}</div>
+                  </section>
+                </div>
+              </aside>
+            </div>
+          </Teleport>
+
+          <!-- 大图 / 视频预览：支持 ← → 切换、Esc 关闭 -->
+          <Teleport to="body">
+            <div v-if="recordPreview" class="record-preview-overlay" @click.self="recordPreview = null">
+              <button type="button" class="record-preview-close" :aria-label="t('common.close')" @click="recordPreview = null"><X :size="18" /></button>
+              <button v-if="recordPreview.total > 1" type="button" class="record-preview-nav is-prev" :aria-label="t('settings.records.prev')" @click.stop="stepRecordPreview(-1)"><ChevronLeft :size="22" /></button>
+              <div class="record-preview-box">
+                <video v-if="recordPreview.type === 'video'" :src="recordPreview.src" controls autoplay playsinline />
+                <img v-else :src="recordPreview.src" :alt="recordPreview.title" />
+                <div class="record-preview-cap">
+                  <strong class="record-preview-title">{{ recordPreview.title }}</strong>
+                  <span v-if="recordPreview.sub" class="record-preview-sub">{{ recordPreview.sub }}</span>
+                  <span v-if="recordPreview.total > 1" class="record-preview-count">{{ recordPreview.index + 1 }} / {{ recordPreview.total }}</span>
+                </div>
+              </div>
+              <button v-if="recordPreview.total > 1" type="button" class="record-preview-nav is-next" :aria-label="t('settings.records.next')" @click.stop="stepRecordPreview(1)"><ChevronRight :size="22" /></button>
+            </div>
+          </Teleport>
+        </div>
+
         <!-- ===== 关于更新 ===== -->
         <div v-else-if="tab === 'about'" class="settings-scroll">
           <div class="settings-head">
@@ -859,19 +1126,20 @@
 </template>
 
 <script setup>
-import { Plus, Pencil, Trash2, FileText, ChevronDown, Check, Loader2, Bot, Cpu, Sparkles, Palette, ExternalLink, Star, HardDrive, Database, RefreshCw, Download, Languages, SunMoon, X, Eye, EyeOff } from 'lucide-vue-next'
+import { Plus, Pencil, Trash2, FileText, ChevronDown, ChevronLeft, ChevronRight, Check, Loader2, Bot, Cpu, Sparkles, Palette, ExternalLink, Star, HardDrive, Database, RefreshCw, Download, Languages, SunMoon, X, Eye, EyeOff, History, Play, Search, ArrowDownWideNarrow, ArrowUpWideNarrow, Copy, Inbox } from 'lucide-vue-next'
 import BaseSelect from '~/components/BaseSelect.vue'
 import StorageGcCard from '~/components/StorageGcCard.vue'
 import MediaRelayCard from '~/components/MediaRelayCard.vue'
 import { toast } from 'vue-sonner'
 import { toastError } from '~/composables/useToast'
 import { useI18n } from 'vue-i18n'
-import { aiConfigAPI, promptAPI, skillsAPI, storageAPI, stylePresetAPI, settingsAPI, serverUpdateAPI } from '~/composables/useApi'
+import { aiConfigAPI, promptAPI, skillsAPI, storageAPI, stylePresetAPI, settingsAPI, serverUpdateAPI, taskAPI } from '~/composables/useApi'
 import { useDesktopBridge } from '~/composables/useDesktopBridge'
 import { useMigrateState } from '~/composables/useMigrateState'
 import { useTheme } from '~/composables/useTheme'
 import { providerIconUrl } from '~/composables/useProviderIcon'
-import { useFiremuxPricing } from '~/composables/useFiremuxPricing'
+import { useFiremuxPricing, formatCostPair } from '~/composables/useFiremuxPricing'
+import { thumbOf, thumbFallback, posterOf } from '~/composables/useMedia'
 import { startTour, autoTour } from '~/composables/useTour'
 import { confirmUnifiedLanguage } from '~/composables/useUnifiedLanguage'
 import {
@@ -897,6 +1165,7 @@ const baseTabs = computed(() => [
   { id: 'styles', label: t('settings.tabs.styles'), icon: Palette },
   { id: 'agents', label: t('settings.tabs.agents'), icon: Bot },
   { id: 'storage', label: t('settings.tabs.storage'), icon: HardDrive },
+  { id: 'records', label: t('settings.tabs.records'), icon: History },
   { id: 'about', label: t('settings.tabs.about'), icon: RefreshCw },
 ])
 
@@ -1859,9 +2128,269 @@ async function loadStorage() {
   } catch (e) { toastError(e, { fallback: 'settings.storage.loadFailed' }) }
 }
 
+// ===== 生成记录（持久化历史台账：后端 generation_records 表，成功/失败都会留存） =====
+const RECORDS_PAGE_SIZE = 30
+const records = ref([])
+const recordsLoading = ref(false)
+const recordsTotal = ref(0)
+const recordsPage = ref(1)
+const recordsCounts = ref({ all: 0, completed: 0, failed: 0 })
+const recordType = ref('')
+const recordStatus = ref('')
+const recordQuery = ref('')
+const recordOrder = ref('desc') // desc = 最新在前，asc = 最早在前
+const recordDetail = ref(null) // 右侧详情抽屉当前记录
+const recordPreview = ref(null) // 全屏大图 / 视频预览
+const recordPromptCopied = ref(false)
+let recordQueryTimer = null
+let recordCopiedTimer = null
+let recordPreviewList = [] // 预览时可左右切换的记录快照
+
+const recordTypeFilters = computed(() => [
+  { value: '', label: t('settings.records.typeAll') },
+  { value: 'image', label: t('common.serviceType.image') },
+  { value: 'video', label: t('common.serviceType.video') },
+])
+const recordStatusFilters = computed(() => [
+  { value: '', label: t('settings.records.statusAll'), count: recordsCounts.value.all },
+  { value: 'completed', label: t('episode.status.done'), count: recordsCounts.value.completed },
+  { value: 'failed', label: t('episode.status.failed'), count: recordsCounts.value.failed },
+])
+const recordHasFilter = computed(() => !!(recordType.value || recordStatus.value || recordQuery.value.trim()))
+
+// 按「天」分组展示：今天 / 昨天 / 具体日期
+const recordGroups = computed(() => {
+  const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const today = dayStart(new Date())
+  const yesterday = today - 86400000
+  const p = n => String(n).padStart(2, '0')
+  const groups = []
+  const byKey = new Map()
+  for (const r of records.value) {
+    const d = parseRecordDate(r.createdAt)
+    const key = d ? `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` : 'unknown'
+    let g = byKey.get(key)
+    if (!g) {
+      let label
+      if (!d) label = t('settings.records.unknownDate')
+      else {
+        const start = dayStart(d)
+        const prefix = start === today ? t('settings.records.today') : start === yesterday ? t('settings.records.yesterday') : ''
+        label = prefix ? `${prefix} · ${key}` : key
+      }
+      g = { key, label, items: [] }
+      byKey.set(key, g)
+      groups.push(g)
+    }
+    g.items.push(r)
+  }
+  return groups
+})
+
+async function loadRecords(reset = true) {
+  if (recordsLoading.value) return
+  recordsLoading.value = true
+  try {
+    const page = reset ? 1 : recordsPage.value + 1
+    const data = await taskAPI.records({
+      type: recordType.value || undefined,
+      status: recordStatus.value || undefined,
+      q: recordQuery.value.trim() || undefined,
+      order: recordOrder.value === 'asc' ? 'asc' : undefined,
+      page,
+      page_size: RECORDS_PAGE_SIZE,
+    })
+    const items = data?.items || []
+    records.value = reset ? items : [...records.value, ...items]
+    recordsPage.value = page
+    recordsTotal.value = data?.total || 0
+    recordsCounts.value = data?.counts || { all: 0, completed: 0, failed: 0 }
+  } catch (e) { toastError(e) } finally { recordsLoading.value = false }
+}
+function setRecordType(v) {
+  if (recordType.value === v) return
+  recordType.value = v
+  loadRecords(true)
+}
+function setRecordStatus(v) {
+  if (recordStatus.value === v) return
+  recordStatus.value = v
+  loadRecords(true)
+}
+function toggleRecordOrder() {
+  recordOrder.value = recordOrder.value === 'desc' ? 'asc' : 'desc'
+  loadRecords(true)
+}
+function onRecordQueryInput() {
+  clearTimeout(recordQueryTimer)
+  recordQueryTimer = setTimeout(() => loadRecords(true), 350)
+}
+function clearRecordQuery() {
+  recordQuery.value = ''
+  clearTimeout(recordQueryTimer)
+  loadRecords(true)
+}
+function resetRecordFilters() {
+  recordType.value = ''
+  recordStatus.value = ''
+  recordQuery.value = ''
+  clearTimeout(recordQueryTimer)
+  loadRecords(true)
+}
+function recordPreviewUrl(r) {
+  const u = r?.localPath || r?.resultUrl || ''
+  if (!u) return ''
+  return /^https?:\/\//.test(u) ? u : '/' + u
+}
+function recordTitle(r) {
+  if (r.targetType === 'storyboard') {
+    return r.storyboardNumber != null
+      ? t('episode.tasks.sbN', { n: r.storyboardNumber })
+      : (r.targetName || t('episode.tasks.generic'))
+  }
+  const kind = r.targetType === 'character' || r.targetType === 'styling' ? t('common.role')
+    : r.targetType === 'scene' ? t('common.scene')
+    : r.targetType === 'prop' ? t('common.prop')
+    : (r.type === 'image' ? t('common.serviceType.image') : t('common.serviceType.video'))
+  if (r.targetType === 'character' || r.targetType === 'styling' || r.targetType === 'scene' || r.targetType === 'prop') {
+    return `${kind} · ${r.targetName || '#' + (r.targetId ?? '')}`
+  }
+  return r.targetName || kind
+}
+// 卡片主标题：直接用资产名（角色/场景/道具名），类型放到封面角标
+function recordName(r) {
+  if (r.targetType === 'storyboard') {
+    return r.targetName
+      || (r.storyboardNumber != null ? t('episode.tasks.sbN', { n: r.storyboardNumber }) : t('episode.tasks.generic'))
+  }
+  if (r.targetName) return r.targetName
+  if (r.targetType === 'styling') return `#${r.targetId ?? ''}`
+  return r.type === 'video' ? t('common.serviceType.video') : t('common.serviceType.image')
+}
+// 封面左上角类型角标：角色 / 场景 / 道具 / 分镜
+function recordKindTag(r) {
+  if (r.targetType === 'storyboard') {
+    return r.storyboardNumber != null ? t('episode.tasks.sbN', { n: r.storyboardNumber }) : t('episode.tasks.generic')
+  }
+  if (r.targetType === 'character' || r.targetType === 'styling') return t('common.role')
+  if (r.targetType === 'scene') return t('common.scene')
+  if (r.targetType === 'prop') return t('common.prop')
+  return r.type === 'video' ? t('common.serviceType.video') : t('common.serviceType.image')
+}
+// 列表副信息：项目名 · 第 N 集
+function recordSubline(r) {
+  const parts = []
+  if (r?.dramaTitle) parts.push(r.dramaTitle)
+  if (r?.episodeNumber != null) parts.push(t('settings.records.episodeNo', { n: r.episodeNumber }))
+  return parts.length ? parts.join(' · ') : '—'
+}
+// 详情抽屉顶部小字：图片 · #74
+function recordKindLabel(r) {
+  const kind = r?.type === 'video' ? t('common.serviceType.video') : t('common.serviceType.image')
+  return `${kind} · #${r?.taskId ?? ''}`
+}
+function parseRecordDate(iso) {
+  const d = iso ? new Date(iso) : null
+  return d && !Number.isNaN(d.getTime()) ? d : null
+}
+function recordTime(iso) {
+  const d = parseRecordDate(iso)
+  if (!d) return '—'
+  const p = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+function recordTimeFull(iso) {
+  const d = parseRecordDate(iso)
+  if (!d) return '—'
+  const p = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+function recordDuration(ms) {
+  const s = Math.max(0, Math.round(Number(ms) / 1000))
+  return s >= 60 ? `${Math.floor(s / 60)}m${s % 60}s` : `${s}s`
+}
+function recordDurationText(r) {
+  return r?.durationMs != null ? t('settings.records.elapsed', { d: recordDuration(r.durationMs) }) : '—'
+}
+function recordCostText(r) {
+  if (!r?.cost || typeof r.cost.cost_usd !== 'number' || r.status !== 'completed') return ''
+  return `${r.cost.estimated ? '~' : ''}${formatCostPair(r.cost.cost_usd, r.cost.cost_cny, r.cost.exchange_rate)}`
+}
+function recordFileText(r) {
+  return r?.localPath || r?.resultUrl || ''
+}
+function openRecordDetail(r) {
+  recordPromptCopied.value = false
+  recordDetail.value = r
+}
+function closeRecordDetail() {
+  recordDetail.value = null
+}
+async function copyRecordPrompt(r) {
+  const text = r?.prompt || ''
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    recordPromptCopied.value = true
+    clearTimeout(recordCopiedTimer)
+    recordCopiedTimer = setTimeout(() => { recordPromptCopied.value = false }, 1800)
+    toast.success(t('settings.records.copiedToast'))
+  } catch (e) { toastError(e) }
+}
+function buildRecordPreview(r, index, total) {
+  return {
+    id: r.id,
+    src: recordPreviewUrl(r),
+    type: r.type,
+    title: recordTitle(r),
+    sub: recordSubline(r) === '—' ? '' : recordSubline(r),
+    index,
+    total,
+  }
+}
+function openRecordPreview(r) {
+  const src = recordPreviewUrl(r)
+  if (!src) return
+  recordPreviewList = records.value.filter(x => !!recordPreviewUrl(x))
+  const idx = Math.max(0, recordPreviewList.findIndex(x => x.id === r.id))
+  if (idx < 0 || !recordPreviewList.length) {
+    recordPreview.value = buildRecordPreview(r, 0, 1)
+    return
+  }
+  recordPreview.value = buildRecordPreview(recordPreviewList[idx], idx, recordPreviewList.length)
+}
+function stepRecordPreview(delta) {
+  const cur = recordPreview.value
+  if (!cur || cur.total <= 1 || !recordPreviewList.length) return
+  const next = (cur.index + delta + cur.total) % cur.total
+  const r = recordPreviewList[next]
+  if (r) recordPreview.value = buildRecordPreview(r, next, cur.total)
+}
+function onRecordKeydown(e) {
+  if (e.key === 'Escape') {
+    if (recordPreview.value) { recordPreview.value = null; e.preventDefault() }
+    else if (recordDetail.value) { closeRecordDetail(); e.preventDefault() }
+  } else if (recordPreview.value && recordPreview.value.total > 1) {
+    if (e.key === 'ArrowLeft') { stepRecordPreview(-1); e.preventDefault() }
+    else if (e.key === 'ArrowRight') { stepRecordPreview(1); e.preventDefault() }
+  }
+}
+onMounted(() => window.addEventListener('keydown', onRecordKeydown))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onRecordKeydown)
+  clearTimeout(recordQueryTimer)
+  clearTimeout(recordCopiedTimer)
+})
+
 watch(tab, (active) => {
   if (active === 'storage') loadStorage()
   else stopUsagePoll()
+  if (active === 'records') {
+    loadRecords(true)
+  } else {
+    recordDetail.value = null
+    recordPreview.value = null
+  }
 })
 
 async function pickTarget() {
@@ -2689,6 +3218,304 @@ onBeforeUnmount(stopUsagePoll)
   border-radius: 99px;
   background: var(--accent);
   transition: width 0.2s ease;
+}
+
+/* ===== 生成记录（设置页 · 持久化历史台账） ===== */
+.records-page .settings-head { margin-bottom: 18px; }
+.records-card { padding: 0; }
+
+/* 工具栏：吸顶，滚动列表时筛选常驻 */
+.records-toolbar {
+  position: sticky; top: 0; z-index: 6;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  padding: 12px 18px;
+  border-radius: inherit;
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-0) 86%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+}
+/* Apple 分段控件 */
+.records-chips {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 2px; border-radius: 9px;
+  background: var(--overlay-track, rgba(118, 118, 128, .12));
+}
+.records-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 26px; padding: 0 11px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--text-2);
+  font-size: 12.5px; font-weight: 500; line-height: 1; white-space: nowrap;
+  cursor: pointer; transition: color .14s ease, background .14s ease, box-shadow .14s ease;
+}
+.records-chip:hover { color: var(--text-0); }
+.records-chip.on {
+  background: var(--seg-active-bg, #fff); color: var(--text-0); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .10), 0 0 0 .5px rgba(0, 0, 0, .04);
+}
+.records-chip.is-completed.on { color: var(--tag-success-text, #1d7a37); }
+.records-chip.is-failed.on { color: var(--error, #d33); }
+.records-chip-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.records-chip-dot.is-completed { background: var(--success, #34c759); }
+.records-chip-dot.is-failed { background: var(--error, #ff3b30); }
+.records-chip-n {
+  font-size: 11px; font-weight: 500; color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.records-chip.on .records-chip-n { color: inherit; opacity: .72; }
+
+.records-tools { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.records-search {
+  display: flex; align-items: center; gap: 6px;
+  width: 264px; height: 30px; padding: 0 6px 0 10px;
+  border-radius: 9px; border: 1px solid var(--border);
+  background: var(--bg-input, #fff);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.records-search:focus-within { border-color: var(--accent-border, #b9d6f7); box-shadow: 0 0 0 3px var(--accent-glow, rgba(0, 113, 227, .16)); }
+.records-search-ico { color: var(--text-3); flex-shrink: 0; }
+.records-search input {
+  flex: 1; min-width: 0; height: 100%; border: 0; outline: none;
+  background: transparent; font-size: 12.5px; color: var(--text-0);
+}
+.records-search input::placeholder { color: var(--text-3); }
+.records-search input::-webkit-search-cancel-button { display: none; }
+.records-search-clear {
+  width: 16px; height: 16px; padding: 0; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--bg-hover); color: var(--text-2); cursor: pointer; flex-shrink: 0;
+}
+.records-search-clear:hover { color: var(--text-0); }
+.records-tool-btn {
+  width: 30px; height: 30px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 9px; border: 1px solid var(--border);
+  background: var(--bg-0); color: var(--text-2); cursor: pointer;
+  transition: color .14s ease, background .14s ease, border-color .14s ease;
+}
+.records-tool-btn:hover:not(:disabled) { color: var(--text-0); background: var(--bg-hover); border-color: var(--border-hover); }
+.records-tool-btn:disabled { opacity: .55; cursor: default; }
+
+/* 列表：按天分组的封面卡片栅格 */
+.records-list { display: flex; flex-direction: column; padding-bottom: 2px; }
+.record-group-head { display: flex; align-items: center; gap: 10px; padding: 16px 18px 2px; }
+.record-group:first-child .record-group-head { padding-top: 12px; }
+.record-group-label { font-size: 12px; font-weight: 650; color: var(--text-2); letter-spacing: .01em; white-space: nowrap; }
+.record-group-line { flex: 1; height: 1px; background: var(--border-subtle); }
+.record-group-n { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+.record-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 16px;
+  padding: 10px 18px 18px;
+}
+.record-card {
+  display: flex; flex-direction: column; min-width: 0;
+  border-radius: 12px; overflow: hidden;
+  background: var(--bg-0);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  cursor: pointer; outline: none;
+  transition: box-shadow .16s ease, transform .16s ease;
+}
+.record-card:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 0 0 1px var(--border-hover), 0 8px 22px rgba(0, 0, 0, .08);
+}
+.record-card:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+
+.record-card-media {
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden;
+  background: var(--bg-1);
+  display: flex; align-items: center; justify-content: center;
+  cursor: zoom-in;
+}
+.record-card-media img {
+  width: 100%; height: 100%; object-fit: contain; display: block;
+  background: #fff;
+  transition: transform .35s cubic-bezier(.2, .7, .2, 1);
+}
+.record-card:hover .record-card-media img { transform: scale(1.035); }
+.record-card-ph { color: var(--text-3); display: flex; align-items: center; justify-content: center; }
+.record-card-fail { font-size: 26px; font-weight: 700; color: var(--error, #d33); }
+.record-ktag {
+  position: absolute; left: 8px; top: 8px;
+  padding: 0 8px; height: 20px; border-radius: 99px;
+  display: inline-flex; align-items: center;
+  font-size: 11px; font-weight: 550; line-height: 1; color: #fff;
+  background: rgba(0, 0, 0, .5);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.record-zoom {
+  position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .5); color: #fff;
+  opacity: 0; transform: translateY(2px);
+  transition: opacity .16s ease, transform .16s ease;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.record-card:hover .record-zoom { opacity: 1; transform: none; }
+
+.record-card-body { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 11px; min-width: 0; }
+.record-card-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.record-card-title { font-size: 13.5px; font-weight: 650; color: var(--text-0); letter-spacing: -.005em; }
+.record-card.is-failed .record-card-title { color: var(--text-1); }
+.record-card-sub { font-size: 12px; color: var(--text-2); }
+.record-card-meta { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 11.5px; }
+.record-card-model { font-weight: 550; color: var(--text-1); }
+.record-card-provider { color: var(--text-3); flex-shrink: 0; max-width: 45%; }
+.record-card-provider::before { content: '·'; margin-right: 5px; color: var(--text-3); font-weight: 400; }
+.record-card-error { font-size: 11.5px; color: var(--error, #d33); }
+.record-card-foot {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  margin-top: 6px; padding-top: 7px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px; color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.record-card-time { overflow: hidden; text-overflow: ellipsis; }
+.record-card-dur { color: var(--text-2); }
+.record-card-id { margin-left: auto; }
+
+.record-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 20px; padding: 0 8px; border-radius: 99px;
+  font-size: 11px; font-weight: 550; white-space: nowrap; flex-shrink: 0;
+}
+.record-status .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.record-status.is-completed { color: var(--tag-success-text, #1d7a37); background: var(--success-bg, #e8f8ec); }
+.record-status.is-failed { color: var(--error, #d33); background: var(--error-bg, #ffe9e7); }
+
+/* 空状态 / 加载 */
+.records-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 56px 16px; color: var(--text-2); font-size: 13px; }
+.records-empty-ico {
+  width: 52px; height: 52px; border-radius: 50%; margin-bottom: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--bg-1); color: var(--text-3);
+}
+.records-empty-title { font-weight: 650; color: var(--text-1); font-size: 14px; }
+.records-empty-desc { font-size: 12.5px; color: var(--text-3); }
+.records-empty-reset { margin-top: 10px; }
+
+.records-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 18px; border-top: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-1) 55%, transparent);
+  border-radius: 0 0 inherit inherit;
+}
+.records-foot-rest { color: var(--text-3); font-weight: 400; }
+
+/* 详情抽屉 */
+.rec-drawer-overlay {
+  position: fixed; inset: 0; z-index: 3900;
+  background: var(--scrim, rgba(0, 0, 0, .32));
+  display: flex; justify-content: flex-end;
+  animation: recFade .18s ease;
+}
+.rec-drawer {
+  width: min(480px, 94vw); height: 100%;
+  display: flex; flex-direction: column;
+  background: var(--bg-0);
+  box-shadow: -18px 0 48px rgba(0, 0, 0, .18);
+  animation: recSlide .22s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes recFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes recSlide { from { transform: translateX(28px); opacity: .5; } to { transform: none; opacity: 1; } }
+.rec-drawer-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 18px; border-bottom: 1px solid var(--border-subtle);
+}
+.rec-drawer-heading { flex: 1; min-width: 0; }
+.rec-drawer-kind { font-size: 11.5px; color: var(--text-3); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.rec-drawer-title { font-size: 17px; font-weight: 700; color: var(--text-0); letter-spacing: -.02em; margin-top: 2px; }
+.rec-drawer-body { flex: 1; overflow-y: auto; padding: 16px 18px 28px; display: flex; flex-direction: column; gap: 16px; }
+.rec-drawer-media {
+  position: relative; flex: 0 0 auto; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden;
+  background: var(--bg-1); display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.rec-drawer-media.is-clickable { cursor: zoom-in; }
+.rec-drawer-media img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.rec-drawer-media video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+.rec-drawer-media-ph { display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+.rec-drawer-media-fail { font-size: 26px; font-weight: 700; color: var(--error, #d33); }
+.rec-drawer-media-hint {
+  position: absolute; right: 8px; bottom: 8px;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 99px;
+  background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px;
+  opacity: 0; transition: opacity .15s ease;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.rec-drawer-media:hover .rec-drawer-media-hint { opacity: 1; }
+
+.rec-facts {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0;
+  padding: 13px 15px; border-radius: 12px; background: var(--bg-1);
+}
+.rec-fact { min-width: 0; }
+.rec-fact.is-wide { grid-column: 1 / -1; }
+.rec-fact dt { font-size: 11px; color: var(--text-3); margin-bottom: 2px; }
+.rec-fact dd { margin: 0; font-size: 12.5px; color: var(--text-0); line-height: 1.45; word-break: break-word; }
+.rec-fact-dim { color: var(--text-3); }
+.rec-fact-path { font-size: 11.5px; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.rec-drawer-error { border-radius: 12px; padding: 10px 13px; background: var(--error-bg, #ffe9e7); }
+.rec-drawer-error-title { font-size: 11.5px; font-weight: 650; color: var(--error, #d33); margin-bottom: 3px; }
+.rec-drawer-error-text { font-size: 12.5px; color: var(--text-0); line-height: 1.55; word-break: break-word; }
+
+.rec-drawer-prompt { display: flex; flex-direction: column; gap: 8px; }
+.rec-drawer-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rec-drawer-sec-title { font-size: 12.5px; font-weight: 650; color: var(--text-1); }
+.rec-drawer-prompt-text {
+  border-radius: 12px; background: var(--bg-1); padding: 12px 14px;
+  font-size: 12.5px; line-height: 1.7; color: var(--text-1);
+  white-space: pre-wrap; word-break: break-word; user-select: text;
+}
+.rec-drawer-prompt-text.is-empty { color: var(--text-3); }
+
+/* 全屏预览 */
+.record-preview-overlay {
+  position: fixed; inset: 0; z-index: 4000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 28px; background: rgba(12, 12, 14, .86);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  animation: recFade .16s ease;
+}
+.record-preview-box { position: relative; max-width: min(1280px, 94vw); max-height: 92vh; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.record-preview-box img, .record-preview-box video {
+  max-width: 100%; max-height: 80vh; border-radius: 10px; display: block;
+  background: #0b0b0c; box-shadow: 0 24px 64px rgba(0, 0, 0, .5);
+}
+.record-preview-cap { display: flex; align-items: center; gap: 8px; max-width: 90vw; color: #fff; font-size: 13px; }
+.record-preview-title { font-weight: 600; white-space: nowrap; }
+.record-preview-sub { color: rgba(255, 255, 255, .62); font-size: 12px; }
+.record-preview-count {
+  padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, .14);
+  font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.record-preview-close {
+  position: fixed; top: 18px; right: 20px; width: 38px; height: 38px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .15s ease;
+}
+.record-preview-close:hover { background: rgba(255, 255, 255, .24); }
+.record-preview-nav {
+  position: fixed; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .15s ease;
+}
+.record-preview-nav:hover { background: rgba(255, 255, 255, .26); }
+.record-preview-nav.is-prev { left: 20px; }
+.record-preview-nav.is-next { right: 20px; }
+
+@media (max-width: 900px) {
+  .records-tools { margin-left: 0; width: 100%; }
+  .records-search { flex: 1; width: auto; }
+  .record-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; padding: 10px 14px 14px; }
+  .record-group-head { padding-left: 14px; padding-right: 14px; }
 }
 
 @media (max-width: 860px) {
