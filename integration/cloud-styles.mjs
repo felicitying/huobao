@@ -1,4 +1,5 @@
 // Real providers only. No sample scripts, asset descriptions or sample asset images are used.
+import { resumePlan } from './resume-style.mjs'
 import { readFile, writeFile, mkdtemp, rm, mkdir, access, rename } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { resolve, join } from 'node:path'
@@ -108,9 +109,15 @@ async function run(page,s){
   const existing=join(history,s.value,'result.json')
   const prev=await found(existing)?await load(existing):null
   const supplement=recheck?.supplements?.[s.value]
+  const recovery=recheck?.resume?.[s.value]
+  const resume=resumePlan(prev,recovery)
   if(mode==='repair'){
+    if(recovery&&!resume)return
     if(!prev?.script)return
-    if(supplement){
+    if(resume){
+      ensure(s.priority&&!supplement,'priority-only')
+      for(const a of resume.ready)ensure(kinds.includes(a.role)&&await found(join(history,s.value,a.role+'.webp')),'missing-previous-image')
+    }else if(supplement){
       ensure(prev.complete&&prev.inventoryComplete,'supplement-requires-completed-inventory')
       if([...prev.assets,...(prev.previous||[]).flatMap(x=>x.assets)].some(a=>a.role===supplement.role))return
     }else if(prev.complete||prev.assets.some(a=>a.completed)||!prev.failure)return
@@ -126,6 +133,7 @@ async function run(page,s){
   const row={style:s.value,run:process.env.GITHUB_RUN_ID||'local',source:source.title,quote:source.quote,started:new Date().toISOString(),assets:[],complete:false}
   await mkdir(dir,{recursive:true})
   row.extracted=[]
+  if(resume)row.assets=[...resume.ready]
   if(supplement){
     row.assets=[...prev.assets]
     row.complete=prev.complete
@@ -176,17 +184,20 @@ async function run(page,s){
   }
   row.inventoryComplete=true
   await save(dir,row)
-  // A prior request without an image may have been charged. Never submit that role again.
+  // Unknown billing state blocks automatic resubmission. Explicit recovery is tied to one run and role.
   const used=new Set(row.previous?.flatMap(p=>p.assets.map(a=>a.role))||[])
-  const available=items.filter(x=>!used.has(x.role))
-  const priorityTest=mode==='priority'
-  const representatives=kinds.map(role=>available.find(x=>x.role===role&&x.lead)||available.find(x=>x.role===role))
+  const available=items.filter(x=>resume?resume.roles.includes(x.role):!used.has(x.role))
+  const priorityTest=mode==='priority'||!!resume
+  const representatives=(resume?.roles||kinds).map(role=>available.find(x=>x.role===role&&x.lead)||available.find(x=>x.role===role))
   if(priorityTest)ensure(representatives.every(Boolean),'missing-role-in-extraction')
   const selected=supplement?items.find(x=>x.role===supplement.role&&x.name===supplement.name):
     available.find(x=>x.lead)||available.find(x=>x.role==='character')
     ||available.find(x=>!items.some(y=>y.role!==x.role&&y.name===x.name))||available[0]
   ensure(selected,'no-asset')
-  for(const {role,name,entity,extracted} of priorityTest?representatives:[selected]){
+  // Finish new slots before attempting an explicitly requested retry.
+  const queue=priorityTest?representatives:[selected]
+  if(resume)queue.sort((a,b)=>Number(used.has(a.role))-Number(used.has(b.role)))
+  for(const {role,name,entity,extracted} of queue){
     stage='prompt-'+role
     const draft=await api(entity+'/generate-prompt',{episode_id:ep.id})
     const prompt=clean(draft.final_prompt)
@@ -243,9 +254,10 @@ async function run(page,s){
   await page.locator('.page-tabs .tab-btn').nth(1).click()
   const images=page.locator('.asset-card img, .character-asset-card img')
   await images.first().waitFor()
-  await poll(async()=>await images.count()>=(priorityTest?3:1),25000)
+  await poll(async()=>await images.count()>=queue.length,25000)
   await images.evaluateAll(arr=>Promise.all(arr.map(img=>img.decode())))
-  row.complete=true
+  row.complete=!priorityTest||kinds.every(role=>row.assets.some(a=>a.role===role&&a.completed))
+  if(!row.complete)row.failure='missing image / prior request unresolved'
   if(supplement)delete row.review
   await save(dir,row)
   console.log('SAVED',s.value)
@@ -271,7 +283,16 @@ try{
     const priority=list.filter(s=>s.priority)
     const targets=req.styles
     if(mode==='priority'&&targets)ensure(Array.isArray(targets)&&targets.length<=4&&new Set(targets).size===targets.length&&targets.every(id=>priority.some(s=>s.value===id)),'priority-selection')
-    const batch=mode==='priority'?(targets?priority.filter(s=>s.value===targets[part]):priority.slice(part*3,part*3+3)):mode==='repair'?list.filter(s=>requested.includes(s.value)).slice(part*3,part*3+3):mode==='pilot'?list.slice(24,25):list.slice(25+part*3,28+part*3)
+    let batch
+    if(mode==='priority'){
+      batch=targets?priority.filter(s=>s.value===targets[part]):priority.slice(part*3,part*3+3)
+    }else if(mode==='repair'){
+      if(recheck.resume){
+        ensure(requested.length<=3&&new Set(requested).size===requested.length&&
+          requested.every(id=>recheck.resume[id]&&priority.some(s=>s.value===id)),'resume-selection')
+        batch=priority.filter(s=>s.value===requested[part])
+      }else batch=list.filter(s=>requested.includes(s.value)).slice(part*3,part*3+3)
+    }else batch=mode==='pilot'?list.slice(24,25):list.slice(25+part*3,28+part*3)
     for(const s of batch){
       reason='unexpected'
       console.log('START',s.value)
