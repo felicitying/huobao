@@ -558,6 +558,8 @@
             <BaseSelect v-model="newEpisodeResolution" :options="resolutionOptions" :placeholder="t('detail.epCreate.resolutionPlaceholder')" />
             <span class="field-hint">{{ t('detail.epCreate.resolutionHint') }}</span>
           </label>
+          <PacingPresets :seconds="newEpisodeSegmentDuration" :count="newEpisodeCountMode === 'fixed' ? newEpisodeStoryboardCount : null"
+            @apply="d => { newEpisodeSegmentDuration = d; newEpisodeCountMode = 'fixed'; newEpisodeStoryboardCount = 90 / d }" />
           <label class="field">
             <span class="field-label">{{ t('detail.epCreate.segmentDuration') }}</span>
             <BaseSelect v-model="newEpisodeSegmentDuration" :options="segmentDurationOptions" :placeholder="t('detail.epCreate.segmentDurationPlaceholder')" />
@@ -604,6 +606,7 @@ import { toast } from 'vue-sonner'
 import { toastError } from '~/composables/useToast'
 import { useI18n } from 'vue-i18n'
 import { dramaAPI, episodeAPI, characterAPI, sceneAPI, propAPI, uploadAPI, taskAPI } from '~/composables/useApi'
+import PacingPresets from '~/components/PacingPresets.vue'
 import BaseSelect from '~/components/BaseSelect.vue'
 
 const { t, locale } = useI18n()
@@ -635,8 +638,8 @@ const storyboardCountModeOptions = computed(() => ([
   { label: t('detail.epCreate.countAuto'), value: 'auto' },
   { label: t('detail.epCreate.countFixed'), value: 'fixed' },
 ]))
-const newEpisodeCountMode = ref('auto')
-const newEpisodeStoryboardCount = ref(10)
+const newEpisodeCountMode = ref('fixed')
+const newEpisodeStoryboardCount = ref(6)
 const newEpisodeCountValue = computed(() => {
   if (newEpisodeCountMode.value !== 'fixed') return null
   const raw = String(newEpisodeStoryboardCount.value ?? '').trim()
@@ -710,8 +713,8 @@ function openAddEpisode() {
   newEpisodeTitle.value = ''
   newEpisodeResolution.value = '720p'
   newEpisodeSegmentDuration.value = 15
-  newEpisodeCountMode.value = 'auto'
-  newEpisodeStoryboardCount.value = 10
+  newEpisodeCountMode.value = 'fixed'
+  newEpisodeStoryboardCount.value = 6
   addDialog.value = true
 }
 

@@ -1325,6 +1325,9 @@
             </button>
           </header>
           <div class="dialog-body">
+            <PacingPresets :seconds="episodeParamsDialog.segmentDuration" :words="rawLen"
+              :count="episodeParamsDialog.countMode === 'fixed' ? episodeParamsDialog.storyboardCount : null"
+              @apply="d => Object.assign(episodeParamsDialog, {segmentDuration: d, countMode: 'fixed', storyboardCount: 90 / d})" />
             <label class="field">
               <span class="field-label">{{ t('episode.params.segmentDuration') }}</span>
               <BaseSelect v-model="episodeParamsDialog.segmentDuration" :options="episodeParamsDurationOptions" :placeholder="t('episode.params.segmentDurationPlaceholder')" />
@@ -1537,6 +1540,7 @@ import { VIDEO_SEGMENT_DURATIONS, resolveVideoDurationPolicy, planVideoParts, fo
 import { assetHasGeneratedImage, assetImageClearPayload, collectStylingImageIds } from '~/utils/asset-delete'
 import { isAssetImageLocal } from '~/utils/asset-image'
 import { configModels, usableConfigs, defaultActiveConfig, resolveModelSelection } from '~/utils/ai-config-defaults'
+import PacingPresets from '~/components/PacingPresets.vue'
 import BaseSelect from '~/components/BaseSelect.vue'
 import { toastError, mapError, parseErrorDetail, MODERATION_RE } from '~/composables/useToast'
 import LocaleSwitcher from '~/components/LocaleSwitcher.vue'
@@ -1673,7 +1677,7 @@ function openEpisodeParams() {
     saving: false,
     segmentDuration: episodeSegmentDuration.value ?? 0,
     countMode: episodeStoryboardCount.value ? 'fixed' : 'auto',
-    storyboardCount: episodeStoryboardCount.value ?? 10,
+    storyboardCount: episodeStoryboardCount.value ?? 6,
   }
 }
 function closeEpisodeParams() {
@@ -1717,6 +1721,7 @@ function breakdownConstraintText() {
   const n = episodeStoryboardCount.value
   const policy = videoDurationPolicy.value
   const parts = [`本集分镜参数：${episodeParamsBrief()}。`]
+  parts.push('标准节奏每段2–4个子镜头，15秒段优先3–4镜，服从模型上限。时间行允许延续同一镜头，切镜只为动作、信息或情绪变化。')
   if (d) parts.push(`全部段落 duration 必须为 ${d} 秒；`)
   if (n) parts.push(`整集必须恰好 ${n} 段，shot_number 从 1 到 ${n}；`)
   if (d && policy.max != null && d > policy.max) {
@@ -4058,6 +4063,10 @@ async function startStoryboard() {
 /** 「分镜优化」：先自动创建分镜快照，再由 storyboard_optimizer 原地打磨全部分镜（留在当前页，结果进入「镜头优化」tab） */
 async function optimizeStoryboards() {
   if (rn.value || !epId.value) return
+  if (episodeStoryboardCount.value && sbs.value.length && sbs.value.length !== episodeStoryboardCount.value) {
+    toast.warning('当前分镜数量与设置不符，请先重新分镜，再优化镜头。')
+    return
+  }
   if (!sbs.value.length) {
     toast.warning(t('episode.sb.optimizeNeedStoryboards'))
     return

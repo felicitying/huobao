@@ -132,6 +132,7 @@ export function buildStoryboardWorkflowConstraints(
 ) {
   const { segmentDurationSec: d, storyboardCount: n } = readEpisodeSegmentConstraints(ep)
   const parts: string[] = []
+  parts.push('标准节奏每段2–4个子镜头，15秒段优先3–4镜，服从模型上限。时间行允许延续同一镜头，切镜只为动作、信息或情绪变化。')
   if (d) parts.push(`每段分镜时长锁定 ${d} 秒（所有段落 duration 必须为 ${d}）`)
   else parts.push('每段分镜时长未锁定（在 10/15/30/45 秒中按内容自动混选）')
   if (n) parts.push(`剧本分镜数量锁定 ${n} 段（整集恰好 ${n} 段，shot_number 1..${n}）`)

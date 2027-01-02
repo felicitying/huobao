@@ -253,7 +253,7 @@ const sortOptions = computed(() => ([
 const activeMenuId = ref(null)
 const dramaToDelete = ref(null)
 const deletingDrama = ref(false)
-const form = ref({ title: '', style: '', aspect_ratio: '16:9' })
+const form = ref({ title: '', style: '', aspect_ratio: '9:16' })
 const stylePresets = ref([])
 const withSample = ref(false)
 const creating = ref(false)
