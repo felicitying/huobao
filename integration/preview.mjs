@@ -98,7 +98,7 @@ try {
     await page.locator('#result img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())))
     assert.equal(await page.locator('#result img').count(),5)
     assert.equal(await page.locator('video').count(),jade.boards.filter(b=>b.clip).length)
-    await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/drama/98001/episode/98001')
+    await page.goto('http://127.0.0.1:' + server.address().port + '/huobao/drama/98001/episode/1')
     await page.locator('.studio').waitFor()
     await page.locator('.sb-seg-card').nth(2).waitFor()
     assert.equal(await page.locator('.sb-seg-card').count(),3)
