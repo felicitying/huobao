@@ -83,6 +83,7 @@
       </div>
 
       <div class="studio-actions">
+        <slot name="production" />
         <ThemeToggle />
         <LocaleSwitcher />
         <button class="btn btn-ghost btn-icon btn-sm tour-help-btn" :title="t('tour.helpTitle')" @click="$emit('startTour')">

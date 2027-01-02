@@ -105,6 +105,9 @@ export async function runPilot(ctx){
     await save()
     step('image '+a.role)
     const {image_generation_id:id}=await api(entity+'/generate-image',{episode_id:ep.id})
+    ensure(Number.isInteger(id),'image-task-id')
+    a.imageTask=id
+    await save()
     const task=await poll(async()=>{
       const j=await api('/tasks/'+id)
       ensure(j.status!=='failed',issue(j.errorMsg||j.error_msg))
@@ -129,6 +132,19 @@ export async function runPilot(ctx){
     }
     const {media}=await import('./jade-media.mjs')
     return media(ctx,{p,folder,save,drama_id,ep,path,ids,phase,run,videoSegment,retryRejectedRun})
+  }
+  if(phase==='missing-assets'){
+    // Scope the paid run to the approved, unsubmitted inventory only. No retry after ambiguous delivery.
+    const allowed = new Set(['太乙真人','金霞童子','乾元山桃园','荷叶','金丹','火尖枪','风火二轮','豹皮囊','乾坤圈','混天绫','金砖'])
+    ensure(prior && p.cut===2 && p.assets.length===14 && p.boards.length===3,'expected-pilot')
+    for(const a of p.assets){
+      if(a.file || a.attempt || a.imageTask)continue
+      ensure(allowed.delete(a.name),'outside-request')
+      step('missing asset '+p.assets.indexOf(a))
+      await render(a)
+      step('saved asset '+p.assets.indexOf(a))
+    }
+    return
   }
   ensure(phase==='assets','phase')
   for(const [role,match] of [['character',/哪吒/],['scene',/洞/],['prop',/莲|金丹/]]){

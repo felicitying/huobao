@@ -25,7 +25,33 @@
       @start-tour="startTour('episode', EPISODE_TOUR, t)"
       @refresh="refresh"
       @open-tasks="openTaskDrawer"
-    />
+    >
+      <template #production>
+        <button class="btn btn-primary btn-sm production-open" type="button" @click="productionDialog.showModal()">
+          <Clapperboard :size="14" />{{ productionRunning ? '制作中' : '一键制作' }}
+        </button>
+      </template>
+    </StudioTopbar>
+    <dialog ref="productionDialog" class="production-dialog" aria-labelledby="production-title">
+      <h2 id="production-title">一键制作 · 第 {{ episodeNumber }} 集</h2>
+      <p>{{ dramaAspectRatio }} · {{ episodeParamsBrief() }}</p>
+      <p>标准剧本 → 资产提取 → 分镜与优化 → 补图 → 九宫格 → 顺序生成视频 → 合成</p>
+      <p v-if="isCloudPreview">当前是只读演示。请在本地或自建后端配置模型后使用。此页面不会提交付费任务。</p>
+      <template v-else>
+        <fieldset :disabled="productionRunning">
+          <label>前几段出片（0 为整集）<input type="number" min="0" v-model.number="productionLimits.limit" /></label>
+          <label>新增图片上限（含九宫格）<input type="number" min="0" v-model.number="productionLimits.maxImages" /></label>
+          <label>新增视频任务上限（含拆段）<input type="number" min="0" v-model.number="productionLimits.maxVideos" /></label>
+        </fieldset>
+        <p>将调用已配置的付费模型。上限按任务数计算，文本另计。复用已有剧本、分镜和媒体，补齐本集资产图。请保持此页打开。</p>
+        <p v-if="productionStatus" role="status">{{ productionStatus }}</p>
+      </template>
+      <footer>
+        <button class="btn" @click="productionDialog.close()">{{ productionRunning ? '收起' : '关闭' }}</button>
+        <button v-if="productionRunning" class="btn" @click="productionAbort?.abort()">停止后续提交</button>
+        <button v-else-if="!isCloudPreview" class="btn btn-primary production-start" @click="startProduction">确认上限并制作</button>
+      </footer>
+    </dialog>
 
     <div class="studio-body">
       <StudioSidebar
@@ -1550,6 +1576,7 @@ import {
   Link2, AtSign, Sparkles, Check, CheckCircle2, BookOpen,
   Lock, SlidersHorizontal, AlertTriangle,
 } from 'lucide-vue-next'
+import { produceEpisode } from '~/utils/episode-production.js'
 import { api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, sceneAPI, propAPI, taskAPI, mergeAPI, aiConfigAPI, uploadAPI } from '~/composables/useApi'
 import { startTour, autoTour } from '~/composables/useTour'
 import { useAgent } from '~/composables/useAgent'
@@ -5186,6 +5213,81 @@ async function pullAssetImage(kind, id) {
   }
 }
 
+const productionDialog = ref(null)
+const productionRunning = ref(false)
+const productionStatus = ref('')
+const isCloudPreview = Boolean(import.meta.client && window.huobaoStyles)
+const productionLimits = reactive({ limit: 0, maxImages: 20, maxVideos: 6 })
+watch(() => drama.value?.title, title => {
+  if (title?.includes('莲花重生')) productionLimits.limit = 2
+}, { once:true })
+let productionAbort
+onBeforeUnmount(() => productionAbort?.abort())
+
+function verifyDimensions(width, height, ratio) {
+  const [w,h] = ratio.split(':').map(Number)
+  if (!height || Math.abs(width / height / (w / h) - 1) > 0.05) throw new Error('媒体文件与项目画幅不符')
+}
+async function verifyProductionImage(src, ratio) {
+  const img = new Image()
+  img.src = videoSourceUrl(src)
+  await img.decode()
+  if (ratio) verifyDimensions(img.naturalWidth, img.naturalHeight, ratio)
+}
+async function verifyProductionMovie(src, seconds, ratio) {
+  const video = document.createElement('video')
+  video.preload = 'metadata'
+  try {
+    await new Promise((resolve,reject) => {
+      const timer = setTimeout(() => reject(new Error('读取成片超时')), 30000)
+      video.onloadedmetadata = () => { clearTimeout(timer); resolve() }
+      video.onerror = () => { clearTimeout(timer); reject(new Error('无法加载成片')) }
+      video.src = videoSourceUrl(src)
+    })
+    verifyDimensions(video.videoWidth, video.videoHeight, ratio)
+    if (!Number.isFinite(video.duration) || Math.abs(video.duration - seconds) > Math.max(1,seconds*0.03))
+      throw new Error('成片时长异常，请查看导出记录')
+  } finally { video.removeAttribute('src'); video.load() }
+}
+async function startProduction() {
+  if (isCloudPreview || window.huobaoStyles || productionRunning.value || !epId.value) return
+  const episodeId = epId.value
+  productionRunning.value = true
+  productionAbort = new AbortController()
+  productionStatus.value = '核对配置'
+  try {
+    if (rn.value) throw new Error('请等待当前剧本任务完成')
+    if (![textConfigs,imageConfigs,videoConfigs].every(list => defaultActiveConfig(list.value)))
+      throw new Error('请先配置文字、图片、视频服务')
+    await ensureScriptsSaved()
+    const run = async lock => {
+      if (!lock) throw new Error('本集已在其他标签页制作')
+      await produceEpisode(api, {
+        ...productionLimits, dramaId, episodeId, ratio:dramaAspectRatio.value,
+        text:{model:chatModelOverride(),config_id:chatConfigId()},
+        image:{model:selectedImageModel(),config_id:selectedImageConfigId()},
+        video:{model:selectedVideoModel(),config_id:selectedVideoConfigId()},
+        duration:episodeSegmentDuration.value, count:episodeStoryboardCount.value, timing:breakdownConstraintText(),
+        narrator:isNarratorCharacter, signal:productionAbort.signal, verifyImage:verifyProductionImage, verifyMovie:verifyProductionMovie,
+        progress:message => { productionStatus.value = message },
+      })
+    }
+    if (!navigator.locks) throw new Error('请通过 localhost 或 HTTPS 打开工作台以启用跨标签页防重')
+    await navigator.locks.request('huobao-production-' + episodeId, { ifAvailable:true }, run)
+    productionStatus.value = '合成完成，已检查画幅和时长'
+    await loadExportMerges()
+    goSubStep('export:merge')
+    productionDialog.value?.close()
+    toast.success(productionStatus.value)
+  } catch (err) {
+    productionStatus.value = productionStatus.value + ' · ' + err.message
+    toast.error(err.message)
+  } finally {
+    productionRunning.value = false
+    if (productionDialog.value) await refresh()
+  }
+}
+
 async function genVid(sb, opts = {}) {
   if (!opts.forceNew && canRecoverVideo(sb.id)) return recoverVideo(sb)
   const latest = latestVideoTask(sb.id)
@@ -5369,6 +5471,14 @@ onMounted(() => scheduleTimer(() => autoTour('episode', EPISODE_TOUR, t), 900))
 </script>
 
 <style scoped>
+.production-dialog { margin:auto; padding:22px; max-width:min(460px,92vw); border:1px solid var(--border); border-radius:16px; color:var(--text-0); background:var(--bg-0); box-shadow:var(--shadow-card) }
+.production-dialog::backdrop { background:rgba(10,16,28,.46) }
+.production-dialog h2 { font-size:17px }
+.production-dialog p { margin:12px 0; line-height:1.65; font-size:13px; color:var(--text-2); overflow-wrap:anywhere }
+.production-dialog [role=status] { color:var(--accent); font-weight:600 }
+.production-dialog fieldset { border:none; border-radius:10px; background:var(--bg-1); padding:8px 14px }
+.production-dialog label, .production-dialog footer { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; padding:5px 0 }
+.production-dialog input { padding:5px 8px; width:72px; background:var(--bg-0); color:inherit; border:1px solid var(--border); border-radius:6px }
 .monitor-switch { display:flex; gap:2px; padding:2px; border-radius:8px; background:var(--bg-2) }
 .monitor-switch button { border:none; border-radius:6px; padding:4px 9px; cursor:pointer; background:transparent; color:var(--text-2); font-size:12px; font-weight:600 }
 .monitor-switch button[aria-pressed=true] { background:var(--accent); color:white }
