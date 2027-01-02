@@ -35,7 +35,7 @@
     <dialog ref="productionDialog" class="production-dialog" aria-labelledby="production-title">
       <h2 id="production-title">一键制作 · 第 {{ episodeNumber }} 集</h2>
       <p>{{ dramaAspectRatio }} · {{ episodeParamsBrief() }}</p>
-      <p>标准剧本 → 资产提取 → 分镜与优化 → 补图 → 九宫格 → 顺序生成视频 → 合成</p>
+      <p>标准剧本 → 资产提取 → 分镜与优化 → 补图 → 16:9 九宫格 → 顺序生成视频 → 合成</p>
       <p v-if="isCloudPreview">当前是只读演示。请在本地或自建后端配置模型后使用。此页面不会提交付费任务。</p>
       <template v-else>
         <fieldset :disabled="productionRunning">
@@ -766,7 +766,7 @@
               <!-- Middle Column: Shot Description (Top) + Hero Video Prompt Editor (Main) -->
               <div v-if="selectedSb" class="ws-editor-col">
                 <!-- 1. Compact Side-by-Side Shot Description & Atmosphere -->
-                <section class="ws-card ws-desc-card">
+                <section v-show="!showMonitorGrid" class="ws-card ws-desc-card">
                   <header class="nle-inspector-tabs">
                     <span class="video-inspector-label">{{ t('episode.sb.descSection') }}</span>
                   </header>
@@ -785,13 +785,12 @@
                 <!-- 2. Hero Video Prompt Editor + Integrated Bottom Reference Filmstrip Dock -->
                 <section class="ws-card ws-prompt-card">
                   <header class="nle-inspector-tabs">
-                    <div class="nle-card-heading">
-                      <span class="video-inspector-label video-inspector-label-hero">{{ t('episode.sb.videoPromptSection') }}</span>
-                      <span class="voice-reference-pill" :title="t('characterVoice.referenceHint')">
-                        {{ locale.startsWith('zh') ? '@ 形象 · # 音色' : '@ Asset · # Voice' }}
-                      </span>
+                    <div class="monitor-switch" role="group" aria-label="分镜工作区">
+                      <button type="button" :aria-pressed="showMonitorGrid" @click="viewGrid">九宫格</button>
+                      <button type="button" :aria-pressed="!showMonitorGrid" @click="monitorMode = 'prompt'">{{ t('episode.sb.videoPromptSection') }}</button>
                     </div>
-                    <button
+                    <span v-if="showMonitorGrid" class="sheet-label">分镜 {{ String(selectedVideoTaskNumber).padStart(2, '0') }} · {{ gridFormat || '16:9' }}</span>
+                    <button v-else
                       type="button"
                       class="btn btn-sm"
                       :disabled="videoPromptGeneratingIds.includes(selectedSb?.id) || videoPromptBatch.running"
@@ -802,7 +801,15 @@
                     </button>
                   </header>
 
-                  <div
+                  <div v-if="showMonitorGrid" class="sheet-stage">
+                    <a v-if="monitorGridUrl" :key="monitorGridUrl" class="storyboard-grid-preview" :href="monitorGridUrl" target="_blank" rel="noopener noreferrer">
+                      <img v-if="!gridLoadFailed" :src="monitorGridUrl" :alt="'九宫格 · 分镜 ' + selectedVideoTaskNumber"
+                        @load="readGridSize" @error="gridLoadFailed = true" />
+                      <span v-else>图片加载失败，点击查看原图</span>
+                    </a>
+                    <span v-else>{{ gridBusy.includes(selectedSb.id) ? '正在生成九宫格…' : '本分镜暂无九宫格' }}</span>
+                  </div>
+                  <div v-show="!showMonitorGrid"
                     :class="['nle-inspector-pane nle-prompt-pane', { 'is-drag-over': isPromptDragOver }]"
                     @dragover.prevent="onPromptDragOver"
                     @dragleave="onPromptDragLeave"
@@ -1040,11 +1047,7 @@
                         {{ locale.startsWith('zh') ? '连播中' : 'Playing' }}
                       </span>
                     </div>
-                    <div v-if="monitorGridUrl" class="monitor-switch" role="group" :aria-label="locale.startsWith('zh') ? '预览内容' : 'Preview'">
-                      <button type="button" :aria-pressed="showMonitorGrid" @click="viewGrid">{{ locale.startsWith('zh') ? '九宫格' : 'Grid' }}</button>
-                      <button type="button" :aria-pressed="!showMonitorGrid" @click="monitorMode = 'video'">{{ locale.startsWith('zh') ? '视频' : 'Video' }}</button>
-                    </div>
-                    <div v-if="playerVideoUrl && !showMonitorGrid" class="video-player-head-actions">
+                    <div v-if="playerVideoUrl" class="video-player-head-actions">
                       <button
                         v-if="previewVideoUrl && !playerIsRemote"
                         class="btn btn-sm btn-primary"
@@ -1075,14 +1078,9 @@
                     </div>
                   </header>
 
-                  <div :class="['ws-video-stage', { 'is-empty': !showMonitorGrid && !playerVideoUrl, 'has-grid': showMonitorGrid }]" :style="{ '--ws-video-ratio': monitorAspectRatio }">
-                    <a v-if="showMonitorGrid" :key="monitorGridUrl" class="storyboard-grid-preview" :href="monitorGridUrl" target="_blank" rel="noopener noreferrer">
-                      <img v-if="!gridLoadFailed" :src="monitorGridUrl" :alt="(locale.startsWith('zh') ? '九宫格 · 分镜 ' : 'Storyboard grid · Shot ') + selectedVideoTaskNumber" @error="gridLoadFailed = true" />
-                      <span v-else>{{ locale.startsWith('zh') ? '九宫格加载失败，点击查看原图' : 'Grid unavailable. Open original' }}</span>
-                      <span v-if="!gridLoadFailed" class="grid-zoom"><Maximize2 :size="13" />{{ locale.startsWith('zh') ? '查看大图' : 'Enlarge' }}</span>
-                    </a>
+                  <div :class="['ws-video-stage', { 'is-empty': !playerVideoUrl }]" :style="{ '--ws-video-ratio': monitorAspectRatio }">
                     <video
-                      v-else-if="playerVideoUrl"
+                      v-if="playerVideoUrl"
                       ref="monitorVideoEl"
                       :key="playerVideoUrl"
                       :src="playerVideoUrl"
@@ -1127,7 +1125,7 @@
                     </div>
                   </div>
 
-                  <div v-if="playerIsRemote && !showMonitorGrid" class="video-remote-source">
+                  <div v-if="playerIsRemote" class="video-remote-source">
                     <span>{{ t('episode.recovery.remotePreview') }}</span>
                     <a :href="playerVideoUrl" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{ playerVideoUrl }}</a>
                     <span v-if="playerLoadFailed">{{ t('episode.recovery.remoteUnavailable') }}</span>
@@ -2831,7 +2829,6 @@ function toggleSequencePlay() {
   }
   const list = playableShots.value
   if (!list.length) return
-  monitorMode.value = 'video'
   previewVideoUrl.value = ''
   const currentPlayable = list.find(r => r.storyboard.id === selectedSb.value?.id)
   const target = currentPlayable || list[0]
@@ -4477,7 +4474,6 @@ function taskCreatedAt(t) { return t?.created_at || t?.createdAt || '' }
 function isCurrentVideo(t) { const p = taskVideoPath(t); return !!p && p === getVideoUrl(selectedSb.value) }
 
 function previewHistoryVideo(t) {
-  monitorMode.value = 'video'
   previewVideoUrl.value = isCurrentVideo(t) ? '' : taskVideoPath(t)
 }
 
@@ -4577,30 +4573,33 @@ function canContinueShot(sb) {
 const gridPath = sb => sb?.composed_image || sb?.composedImage || ''
 const monitorMode = ref('auto')
 const gridLoadFailed = ref(false)
+const gridFormat = ref('')
 const monitorGridUrl = computed(() => videoSourceUrl(gridPath(selectedSb.value)))
-const showMonitorGrid = computed(() => Boolean(monitorGridUrl.value) &&
-  (monitorMode.value === 'grid' || (monitorMode.value === 'auto' && !playerVideoUrl.value)))
+const showMonitorGrid = computed(() => monitorMode.value === 'grid' || (monitorMode.value === 'auto' && !!monitorGridUrl.value))
 watch([() => selectedSb.value?.id, monitorGridUrl], () => {
   monitorMode.value = 'auto'
   gridLoadFailed.value = false
+  gridFormat.value = ''
 })
 function viewGrid() {
-  isSequencePlaying.value = false
-  monitorVideoEl.value?.pause()
   gridLoadFailed.value = false
   monitorMode.value = 'grid'
+}
+function readGridSize(event) {
+  const { naturalWidth:w, naturalHeight:h } = event.target
+  gridFormat.value = w * 9 === h * 16 ? '16:9 · ' + w + ' × ' + h : '旧版 · ' + w + ' × ' + h
 }
 async function generateGrid(sb) {
   if (!sb || gridBusy.value.includes(sb.id)) return
   if (window.huobaoStyles) return toast.warning('云端样片只可预览，请在本地项目生成九宫格')
-  const prompt = (sb.description || sb.video_prompt || '').trim()
+  const prompt = [sb.description, sb.video_prompt || sb.videoPrompt].filter(Boolean).join('\n').trim()
   const refs = getShotReferenceImages(sb)
   if (!prompt || !refs.length) return toast.warning('请先填写画面描述并绑定至少一张已生成的资产图')
-  if (!window.confirm('用当前分镜和 ' + refs.length + ' 张参考图生成一张九宫格？将调用图片模型，成功后替换此分镜的旧图。')) return
+  if (!window.confirm('用当前分镜和 ' + refs.length + ' 张参考图生成一张 16:9 横版九宫格？将调用图片模型，成功后替换此分镜的旧图。')) return
   gridBusy.value.push(sb.id)
   try {
     const task = await taskAPI.generate({type:'image', frame_type:'storyboard_grid', storyboard_id:sb.id, drama_id:dramaId,
-      prompt, reference_images:refs, size:dramaAspectRatio.value === '9:16' ? '1080x1920' : '1920x1080',
+      prompt, reference_images:refs, size:'1920x1080',
       model:selectedImageModel(),config_id:selectedImageConfigId()})
     delete gridChoices.value[sb.id]
     toast.success('九宫格任务已提交，可在任务列表查看进度')
@@ -5232,7 +5231,7 @@ async function verifyProductionImage(src, ratio) {
   const img = new Image()
   img.src = videoSourceUrl(src)
   await img.decode()
-  if (ratio) verifyDimensions(img.naturalWidth, img.naturalHeight, ratio)
+  if (ratio && img.naturalWidth * 9 !== img.naturalHeight * 16) throw new Error('当前九宫格不是 16:9，请先检查旧图，未自动重绘')
 }
 async function verifyProductionMovie(src, seconds, ratio) {
   const video = document.createElement('video')
@@ -5295,6 +5294,10 @@ async function genVid(sb, opts = {}) {
   const forceNew = opts.forceNew || latest?.status === 'failed' || latestGroupFailed
   if (forceNew && !window.confirm(t('episode.recovery.confirmNew'))) return
   const useGrid = gridChoices.value[sb.id] && gridPath(sb)
+  if (useGrid) {
+    try { await verifyProductionImage(gridPath(sb), '16:9') }
+    catch { return toast.warning('九宫格不是有效的 16:9 横图，未提交视频') }
+  }
   const referenceImages = useGrid ? [gridPath(sb)] : getShotReferenceImages(sb)
   const params = {
     storyboard_id: sb.id,
@@ -5482,11 +5485,12 @@ onMounted(() => scheduleTimer(() => autoTour('episode', EPISODE_TOUR, t), 900))
 .monitor-switch { display:flex; gap:2px; padding:2px; border-radius:8px; background:var(--bg-2) }
 .monitor-switch button { border:none; border-radius:6px; padding:4px 9px; cursor:pointer; background:transparent; color:var(--text-2); font-size:12px; font-weight:600 }
 .monitor-switch button[aria-pressed=true] { background:var(--accent); color:white }
-.ws-video-stage.has-grid { position:relative }
-.storyboard-grid-preview { position:absolute; inset:0; display:grid; place-items:center; color:white; cursor:zoom-in; font-size:12px }
+.sheet-label { color:var(--text-2); font-size:12px; font-variant-numeric:tabular-nums }
+.sheet-stage { flex:1 0 180px; display:grid; place-items:center; position:relative; background:#10141c; color:#c1ccde; font-size:13px }
+.storyboard-grid-preview { position:absolute; inset:0; display:grid; place-items:center; color:white; cursor:zoom-in }
 .storyboard-grid-preview img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
-.grid-zoom { position:absolute; right:9px; bottom:9px; display:flex; align-items:center; gap:5px; padding:5px 8px; border-radius:6px; background:#050914ba }
-.grid-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; flex:none; padding:6px 0 }
+@media (max-width: 1100px) { .sheet-stage { flex:0 0 auto; aspect-ratio:16/9; width:100% } }
+.grid-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; flex:none; padding:8px 12px }
 .grid-tools a {color:var(--accent)}
 .grid-tools label {display:flex; gap:4px; align-items:center}
 </style>

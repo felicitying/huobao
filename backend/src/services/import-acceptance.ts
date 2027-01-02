@@ -142,7 +142,7 @@ export function importAcceptance(){
       const pilotFile=path.join(root,'jade','project.json')
       if(fs.existsSync(pilotFile)){
         type Board={storyboard_number:number;scene_id:number;character_ids:number[];prop_ids:number[];title:string;
-          location:string;time:string;description:string;video_prompt:string;shot_type:string;angle:string;movement:string;atmosphere:string;grid?:string;clip?:string}
+          location:string;time:string;description:string;video_prompt:string;shot_type:string;angle:string;movement:string;atmosphere:string;grid?:string;legacyGrid?:string;clip?:string}
         type Pilot=Omit<RecordData,'assets'>&{title:string;cut?:number;assets:(Item&{id:number;file?:string})[];boards:Board[]}
         const pilot:Pilot=JSON.parse(fs.readFileSync(pilotFile,'utf8'))
         const key='jade-pilot-v2'
@@ -151,7 +151,7 @@ export function importAcceptance(){
           const dates={createdAt:ts,updatedAt:ts}
           const media=(file?:string)=>{
             if(!file)return null
-            if(!/^(?:asset-\d+\.webp|grid-[12]\.webp|clip-[12]\.mp4)$/.test(file))throw new Error('试拍文件名无效')
+            if(!/^(?:asset-\d+\.webp|grid-[12](?:-wide)?\.webp|clip-[12]\.mp4)$/.test(file))throw new Error('试拍文件名无效')
             return copy(path.join(root,'jade',file),'jade-pilot-'+file)
           }
           const previous=knownProjects.get(key)
@@ -160,8 +160,36 @@ export function importAcceptance(){
             const ep=tx.select().from(schema.episodes).where(and(eq(schema.episodes.dramaId,d.id),eq(schema.episodes.episodeNumber,1))).get()
             let changed=false
             if(!d.deletedAt && ep && !ep.deletedAt){
+              // Upgrade a previously imported pilot without recreating rows or replacing local artwork.
+              for(const a of pilot.assets){
+                if(!a.file || previous.meta.images?.includes(a.file) || d.style!==pilot.style)continue
+                const table=a.role==='character'?schema.characters:a.role==='scene'?schema.scenes:schema.props
+                const name=a.role==='character'?schema.characters.name:a.role==='scene'?schema.scenes.location:schema.props.name
+                const detail=a.role==='character'?schema.characters.appearance:a.role==='scene'?schema.scenes.prompt:schema.props.description
+                const matches=tx.select({id:table.id,detail,createdAt:table.createdAt,image:table.imageUrl,local:table.localPath,
+                  prompt:table.finalPrompt,deletedAt:table.deletedAt}).from(table).where(and(eq(table.dramaId,d.id),eq(name,a.name))).all()
+                const row=matches[0]
+                if(matches.length!==1 || row.deletedAt || row.createdAt!==d.createdAt || row.detail!==a.detail ||
+                  row.image || row.local || row.prompt)continue
+                const imageUrl=media(a.file)
+                const updates={imageUrl,localPath:imageUrl,finalPrompt:a.prompt?.split('\n【项目画风约束】')[0]||null,updatedAt:ts}
+                if(a.role==='scene')tx.update(schema.scenes).set({...updates,status:'completed'}).where(eq(schema.scenes.id,row.id)).run()
+                else tx.update(table).set(updates).where(eq(table.id,row.id)).run()
+                images++
+                changed=true
+              }
+              const files=pilot.assets.flatMap(a=>a.file?[a.file]:[])
+              if(files.some(f=>!previous.meta.images?.includes(f))){
+                tx.update(schema.dramas).set({metadata:JSON.stringify({...previous.meta,images:files})}).where(eq(schema.dramas.id,d.id)).run()
+              }
               for(const row of tx.select().from(schema.storyboards).where(eq(schema.storyboards.episodeId,ep.id)).all()){
                 const board=pilot.boards.find(b=>b.storyboard_number===row.storyboardNumber)
+                if(!row.deletedAt && board?.grid && board.legacyGrid &&
+                  row.composedImage==='static/images/acceptance/jade-pilot-'+board.legacyGrid &&
+                  row.description===board.description && row.videoPrompt===board.video_prompt){
+                  tx.update(schema.storyboards).set({composedImage:media(board.grid)}).where(eq(schema.storyboards.id,row.id)).run()
+                  changed=true
+                }
                 if(!row.deletedAt && board?.clip && !row.videoUrl && row.description===board.description && row.videoPrompt===board.video_prompt){
                   tx.update(schema.storyboards).set({videoUrl:media(board.clip)}).where(eq(schema.storyboards.id,row.id)).run()
                   changed=true
@@ -173,7 +201,7 @@ export function importAcceptance(){
             return
           }
           const dramaId=getInsertId(tx.insert(schema.dramas).values({...dates,title:pilot.title,style:pilot.style,description:pilot.source,
-            metadata:JSON.stringify({acceptanceStyle:key}),aspectRatio:'9:16',thumbnail:copy(path.join(root,'styles','3d-jade-cover.webp'),'3d-jade-cover.webp')}).run())
+            metadata:JSON.stringify({acceptanceStyle:key,images:pilot.assets.flatMap(a=>a.file?[a.file]:[])}),aspectRatio:'9:16',thumbnail:copy(path.join(root,'styles','3d-jade-cover.webp'),'3d-jade-cover.webp')}).run())
           const episodeId=getInsertId(tx.insert(schema.episodes).values({...dates,dramaId,episodeNumber:1,title:'莲花重生',
             content:pilot.quote,scriptContent:pilot.script,duration:90,segmentDurationSec:30,storyboardCount:3,resolution:'1080p'}).run())
           const link={episodeId,createdAt:ts}

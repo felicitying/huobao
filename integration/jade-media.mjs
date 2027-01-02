@@ -8,7 +8,7 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run,v
   const incoming=join(temp,'static','uploads')
   await mkdir(incoming,{recursive:true})
   async function reference(file){
-    ensure(/^(asset-\d+|grid-[12])\.webp$/.test(file),'reference')
+    ensure(/^(asset-\d+|grid-[12](?:-wide)?)\.webp$/.test(file),'reference')
     const name=file.replace('.webp','.jpg')
     await sharp(join('frontend/app/public/jade',file)).jpeg({quality:95}).toFile(join(incoming,name))
     return 'static/uploads/'+name
@@ -33,7 +33,7 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run,v
     await api('/storyboards/'+sb.id,{video_prompt:b.video_prompt,result:b.result,shot_type:b.shot_type,angle:b.angle,movement:b.movement},'PUT')
     live.push(sb.id)
   }
-  const plan=videoReady?await api('/tasks/video-plan',{duration:30}):null
+  const plan=phase==='videos'&&videoReady?await api('/tasks/video-plan',{duration:30}):null
   if(plan){
     p.plan=plan.parts.map(part=>Number(part.duration))
     step('parts '+p.plan.join('+')+' '+plan.policy.mode+' '+JSON.stringify(plan.policy.supported||[]))
@@ -58,31 +58,33 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run,v
     const refs=p.assets.filter(a=>a.file&&(a.role==='scene'?b.scene_id===a.id:b[a.role+'_ids'].includes(a.id)))
     ensure(refs.some(a=>a.role==='character')&&refs.some(a=>a.role==='scene'),'need-images')
     if(phase==='grids'){
-      if(b.gridRun){
-        if(i!==1||b.gridRun!=='53267867419')continue
-        b.previousGridRun=b.gridRun
-      }
+      if(b.gridRatio==='16:9' || b.wideAttempt)continue
+      ensure(refs.length===1+b.character_ids.length+b.prop_ids.length,'missing-bound-assets')
+      ensure(b.grid==='grid-'+(i+1)+'.webp','unexpected-grid')
       const beats=i===0
         ? '手掌穿过石阶，魂影握拳，师父俯问，哪吒低头，肩颤，抬眼含泪，掌心散光，师父下阶虚托，洞口童子转身离去。'
         : '首行左：童子捧两枝莲花三片荷叶入洞。首行中：童子放下花叶。首行右：真人分瓣布阵。中行左：双手折梗托叶。中行中：一粒金丹入莲心。中行右：哪吒化光入莲。末行左：花瓣合拢。末行中：全身莲衣的哪吒跃出。末行右：实手按石阶握住一粒石屑。'
       const continuity='哪吒为英气的少年男弟子，双髻红眉印，粉白莲瓣交领长衣，左侧跪地。右侧太乙真人是白眉长须、玉簪高髻、月白鹤氅的清瘦老道。金霞童子圆脸双丫髻，青灰短衫长裤，只在指定格出现。洞口在右后方，清晨暖光。哪吒魂体与实体绝不同框。人物均完整着装。'
-      const prompt=style.prompt+'。制作一张3列3行、严格九格的竖屏分镜关键帧图，各格等尺寸满幅，按从左到右、从上到下的时间顺序，保持人物和服饰、洞府方位与色光一致。参考图只提供造型，严禁复制四视图、空白面孔、多人重复、字幕、文字、编号。传统神话原创造型，全程完整着装。'+continuity+'九格分别画：'+beats
+      const prompt='固定横版16:9，3列3行，严格九格，每格都为横向电影构图，各格等尺寸满幅，按从左到右、从上到下的时间顺序，保持人物和服饰、洞府方位与色光一致。参考图只提供造型，严禁复制四视图、空白面孔、多人重复、字幕、文字、编号。传统神话原创造型，全程完整着装。'+continuity+'从第二张参考图开始依次为'+refs.map(a=>a.name).join('、')+'。九格分别画：'+beats
       const reference_images=await Promise.all(refs.map(a=>reference(a.file)))
-      const guide=join(incoming,'guide.png')
-      await sharp(Buffer.from('<svg width="756" height="1344" xmlns="http://www.w3.org/2000/svg"><rect width="756" height="1344" fill="#ddd"/><path d="M252 0V1344 M504 0V1344 M0 448H756 M0 896H756" stroke="white" stroke-width="5"/></svg>')).png().toFile(guide)
-      reference_images.unshift('static/uploads/guide.png')
-      step('grid '+(i+1))
-      b.gridRun=run
+      step('wide grid '+(i+1))
+      b.wideAttempt=run
       await save()
-      const task=await api('/tasks',{type:'image',drama_id,storyboard_id:live[i],prompt:'严格在第一张参考图的九格原位填入画面，两条横线和两条竖线均完整贯穿，禁止跨格或合并。'+prompt,size:'9:16',reference_images})
+      const task=await api('/tasks',{type:'image',frame_type:'storyboard_grid',drama_id,storyboard_id:live[i],prompt,size:'1920x1080',reference_images})
       const done=await poll(()=>taskDone(task.id),1200000)
-      const file='grid-'+(i+1)+'.webp'
+      const file='grid-'+(i+1)+'-wide.webp'
       await sharp(await bytes(done.local_path||done.localPath)).webp({quality:95}).toFile(join(folder,file))
+      const {width,height}=await sharp(join(folder,file)).metadata()
+      ensure(width*9===height*16,'grid-format')
+      b.legacyGrid=b.grid
+      b.legacyGridRun=b.gridRun
+      b.gridRun=run
+      b.gridRatio='16:9'
       b.grid=file
       await save()
       continue
     }
-    ensure(phase==='videos'&&plan&&p.plan.reduce((a,b)=>a+b,0)===30&&p.boards.slice(0,2).every(x=>x.grid),'video-preflight')
+    ensure(phase==='videos'&&plan&&p.plan.reduce((a,b)=>a+b,0)===30&&p.boards.slice(0,2).every(x=>x.grid && x.gridRatio==='16:9'),'video-preflight')
     ensure(videoSegment===1||videoSegment===2,'select-one-video')
     if(i+1!==videoSegment)continue
     ensure(!b.clip && (!b.videoRun || (b.videoRun===retryRejectedRun && b.videoRun==='53268677273')),'already-submitted')

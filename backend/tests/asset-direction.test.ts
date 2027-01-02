@@ -57,10 +57,10 @@ test('layout reference keeps a detailed portrait and blank mannequin faces',asyn
 test('storyboard layout has two uninterrupted dividers on both axes',async()=>{
   const {storyboardGridGuide,storyboardGridPrompt}=await import('../src/services/storyboard-grid.js')
   const {default:sharp}=await import('sharp')
-  for(const portrait of [true,false]){
-    const image=await storyboardGridGuide(portrait)
+  {
+    const image=await storyboardGridGuide()
     const {data,info:{width:w,height:h}}=await sharp(Buffer.from(image.split(',')[1],'base64')).greyscale().raw().toBuffer({resolveWithObject:true})
-    assert.equal(h>w,portrait)
+    assert.equal(w*9,h*16)
     for(const i of [1,2]){
       for(let x=0;x<w;x++)assert.equal(data[(h*i/3)*w+x],255)
       for(let y=0;y<h;y++)assert.equal(data[y*w+w*i/3],255)
@@ -73,12 +73,12 @@ test('storyboard layout has two uninterrupted dividers on both axes',async()=>{
 test('grid guide, empty cell and wrong orientation are rejected before writeback', async () => {
   const { validateStoryboardGrid, storyboardGridGuide } = await import('../src/services/storyboard-grid.js')
   const { default: sharp } = await import('sharp')
-  const guide = Buffer.from((await storyboardGridGuide(true)).split(',')[1], 'base64')
-  await assert.rejects(validateStoryboardGrid(guide, true), /空白/)
-  const input = { create: { width: 540, height: 960, channels: 3 as const, noise: { type: 'gaussian' as const, mean: 130, sigma: 50 } } }
+  const guide = Buffer.from((await storyboardGridGuide()).split(',')[1], 'base64')
+  await assert.rejects(validateStoryboardGrid(guide), /空白/)
+  const input = { create: { width: 960, height: 540, channels: 3 as const, noise: { type: 'gaussian' as const, mean: 130, sigma: 50 } } }
   const filled = await sharp(input).png().toBuffer()
-  await validateStoryboardGrid(filled, true)
-  await assert.rejects(validateStoryboardGrid(filled, false), /画幅/)
-  const blank = await sharp(filled).composite([{input: {create: {width: 180, height: 320, channels: 3, background: 'white'}}, top:320, left:180}]).png().toBuffer()
-  await assert.rejects(validateStoryboardGrid(blank, true), /第 5 格/)
+  await validateStoryboardGrid(filled)
+  await assert.rejects(validateStoryboardGrid(await sharp(filled).rotate(90).png().toBuffer()), /16:9/)
+  const blank = await sharp(filled).composite([{input: {create: {width: 320, height: 180, channels: 3, background: 'white'}}, top:180, left:320}]).png().toBuffer()
+  await assert.rejects(validateStoryboardGrid(blank), /第 5 格/)
 })

@@ -52,7 +52,24 @@
       episodes:[{id,drama_id:id,episode_number:1,title:'莲花重生',resolution:'1080p',content:p.quote,script_content:p.script,
         segment_duration_sec:30,storyboard_count:3,duration:90,status:'draft',created_at:date,storyboards}]}
   }
-  const load = () => JSON.parse(sessionStorage.getItem(key) || 'null') ?? [...(jade?[pilot(jade)]:[]),...samples.map(seed)]
+  const load = () => {
+    const saved = JSON.parse(sessionStorage.getItem(key) || 'null')
+    if (!saved) return [...(jade?[pilot(jade)]:[]),...samples.map(seed)]
+    const existing = jade && saved.find(p => p.id === 98001)
+    if (existing) {
+      const current = pilot(jade)
+      for (const kind of ['characters','scenes','props']) {
+        for (const asset of existing[kind] || []) {
+          const fresh = current[kind].find(a => a.id === asset.id)
+          if (fresh?.image_url && !asset.image_url) {
+            asset.image_url = fresh.image_url
+            asset.final_prompt ||= fresh.final_prompt
+          }
+        }
+      }
+    }
+    return saved
+  }
   window.huobaoCatalog = JSON.parse(sessionStorage.getItem(key + ':catalog') || 'null') || window.huobaoCatalog
   const original = window.fetch.bind(window)
   const reply = data => Response.json({ code: 200, data })

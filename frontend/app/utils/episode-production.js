@@ -129,7 +129,7 @@ export async function produceEpisode(api, options) {
   const shotMatch = (s,type) => row => row.type === type && row.storyboard_id === s.id &&
     (type === 'video' || JSON.parse(row.params || '{}').frameType === 'storyboard_grid')
   // Check existing grids before any new image order, including after importing a cloud project.
-  for (const s of pending) if (gridOf(s)) await verifyImage(gridOf(s), ratio)
+  for (const s of pending) if (gridOf(s)) await verifyImage(gridOf(s), '16:9')
   const history = await tasks()
   for (const s of pending) guard(history, shotMatch(s,'video'))
   for (const s of grids) guard(history, shotMatch(s,'image'))
@@ -154,12 +154,12 @@ export async function produceEpisode(api, options) {
     guard(await tasks(), shotMatch(s,'image'))
     const job = await submit('/tasks', { ...image, type:'image', frame_type:'storyboard_grid', drama_id:dramaId,
       storyboard_id:s.id, prompt:[s.description,s.video_prompt].filter(Boolean).join('\n'),
-      size:ratio === '9:16' ? '1080x1920' : '1920x1080', reference_images:refs })
+      size:'1920x1080', reference_images:refs })
     await waitTask(job.id)
     Object.assign(s,(await boards()).find(b => b.id === s.id))
     check(gridOf(s), '九宫格未写回，已暂停')
   }
-  for (const s of grids) await verifyImage(gridOf(s), ratio)
+  for (const s of grids) await verifyImage(gridOf(s), '16:9')
   for (const [i,s] of selected.entries()) {
     if (videoOf(s)) continue
     step('生成视频 · 分镜 ' + (i+1))

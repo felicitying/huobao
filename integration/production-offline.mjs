@@ -16,7 +16,7 @@ const ffprobe = process.env.FFPROBE_BIN || 'ffprobe'
 const path = join(dir,'sample.mp4')
 execFileSync(ffmpeg,['-v','error','-f','lavfi','-i','testsrc2=size=180x320:rate=12','-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-t','10','-c:v','libx264','-c:a','aac',path])
 let images=0, calls=0, files=0
-const videos=[]
+const videos=[], gridSizes=[]
 const source='少年走进山洞，俯身拾起一枝莲花。'
 const rows = {
   characters:{ name:'少年', appearance:'黑发，白衣',role:'主角' },
@@ -48,6 +48,7 @@ const provider=createServer(async(req,res)=>{
   if(req.url==='/api/v1/models') return send({code:200,data:[{model:'offline',seconds:[10],size:['9:16'],support_frame_start_end:true}]})
   if(req.url==='/api/v1/files') return send({code:200,data:{url:endpoint+'/upload-'+(++files)+'.jpg'}})
   if(req.url==='/api/v1/images/generations'){
+    if (images >= 3) gridSizes.push(JSON.parse(raw).size)
     const file=['asset-0','asset-3','asset-5','grid-1','grid-2'][images++]
     return send({code:200,data:{status:1,result:[endpoint+'/'+file+'.webp']}})
   }
@@ -56,7 +57,7 @@ const provider=createServer(async(req,res)=>{
     return send({code:200,data:{status:1,result:[endpoint+'/video.mp4']}})
   }
   if(req.url==='/video.mp4') {res.setHeader('Content-Type','video/mp4');return res.end(await readFile(path))}
-  if(/^\/(asset|grid)-\d.webp$/.test(req.url)){res.setHeader('Content-Type','image/webp');return res.end(await readFile(join(fixture,req.url)))}
+  if(/^\/(asset|grid)-\d.webp$/.test(req.url)){res.setHeader('Content-Type','image/webp');return res.end(req.url.startsWith('/grid-') ? await sharp({create:{width:960,height:540,channels:3,noise:{type:'gaussian',mean:120,sigma:45}}}).webp().toBuffer() : await readFile(join(fixture,req.url)))}
   res.writeHead(404).end()
 })
 await new Promise(done=>provider.listen(0,'127.0.0.1',done))
@@ -96,6 +97,7 @@ try {
   await assert.rejects(produceEpisode(api,{...opts,maxImages:4}),/上限/)
   assert.equal(images,0)
   await produceEpisode(api,opts)
+  assert.deepEqual(gridSizes,['16:9','16:9'])
   assert.ok(videos[1].frame_start)
   await produceEpisode(api,opts)
   assert.deepEqual([images,videos.length],[5,2])

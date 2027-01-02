@@ -1,7 +1,7 @@
 /** Lines cross the whole sheet so unequal panels cannot be mistaken for merged beats. */
-export async function storyboardGridGuide(portrait: boolean) {
+export async function storyboardGridGuide() {
   const {default: sharp} = await import('sharp')
-  const [w,h] = portrait ? [756,1344] : [1344,756]
+  const [w,h] = [1344,756]
   const svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
     <rect width="${w}" height="${h}" fill="#ddd"/>
     <path d="M${w/3} 0V${h} M${w*2/3} 0V${h} M0 ${h/3}H${w} M0 ${h*2/3}H${w}" stroke="white" stroke-width="5"/>
@@ -12,19 +12,18 @@ export async function storyboardGridGuide(portrait: boolean) {
 
 export function storyboardGridPrompt(style:string, description:string) {
   return [style,
-    '第一张参考图只给版式。在原位画满九格，三行三列等大，两条横线和两条竖线完整贯穿。禁止合并、跨格、留空和插入大幅主图。',
+    '整张图为16:9横屏，每个单格也是16:9横屏。第一张参考图只给版式。在原位画满九格，三行三列等大，两条横线和两条竖线完整贯穿。禁止合并、跨格、留空和插入大幅主图。',
     '按时间由左向右排布九个瞬间。第一行左、中、右分别呈现初始位置、起始动作、动作回应。第二行左、中、右呈现关键动作准备、发生、直接变化。第三行左、中、右呈现反应、动作落点、结束姿态。动作少则细分同一动作，不添加新剧情。',
     '其余参考图用于保持面貌、服装、人物方位、道具数量与环境光色。每格独立成画，不复制四视图、人台或白底。不同时间状态不能同框，禁止文字、编号和字幕。',description].join('\n')
 }
 
 // Inspect interiors only. White guide lines must never make a blank panel pass.
-export async function validateStoryboardGrid(input: string | Buffer, portrait: boolean) {
+export async function validateStoryboardGrid(input: string | Buffer) {
   const { default: sharp } = await import('sharp')
   const img = sharp(input)
   const { width, height } = await img.metadata()
-  const expected = portrait ? 9 / 16 : 16 / 9
-  if (!width || !height || Math.abs(width / height / expected - 1) > 0.05)
-    throw new Error('九宫格与项目画幅不一致，已停止使用该图')
+  if (!width || !height || width * 9 !== height * 16)
+    throw new Error('九宫格必须为16:9横图，已停止使用该图')
   const pixels = await img.resize(240, 240, { fit: 'fill' }).flatten().greyscale().raw().toBuffer()
   for (let index = 0; index < 9; index++) {
     const offset = Math.floor(index / 3) * 80 * 240 + (index % 3) * 80

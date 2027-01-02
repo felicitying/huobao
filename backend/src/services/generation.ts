@@ -150,7 +150,7 @@ export async function generateImage(params: GenerateImageParams): Promise<number
     prompt: style?.prompt || params.prompt,
     model: params.model || config.model,
   }, {
-    size: role === 'character' ? '1920x1080' : params.size || '1920x1080',
+    size: role === 'character' || params.frameType === 'storyboard_grid' ? '1920x1080' : params.size || '1920x1080',
     frameType: params.frameType,
     stylingId: params.stylingId,
     referenceImages: params.referenceImages,
@@ -580,7 +580,7 @@ async function processTask(id: number, config: AIConfig) {
       const resolvedReferenceImages = await normalizeReferenceImages(params.referenceImages)
       if (params.frameType === 'storyboard_grid') {
         if (!resolvedReferenceImages.length) throw new Error('九宫格参考资产无法读取，请检查本地文件')
-        resolvedReferenceImages.unshift(await storyboardGridGuide(['1080x1920','9:16'].includes(params.size)))
+        resolvedReferenceImages.unshift(await storyboardGridGuide())
       }
       let imagePrompt = record.prompt
       if (typeof params.styleReference === 'string' && /^[a-z0-9-]+$/.test(params.styleReference)) {
@@ -958,7 +958,7 @@ export async function writeBackImageAssets(record: SysTaskRecord, localPath: str
   const params = parseTaskParams(record.params)
   if (record.storyboardId) {
     if (params.frameType === 'storyboard_grid') {
-      await validateStoryboardGrid(getAbsolutePath(localPath), ['1080x1920','9:16'].includes(params.size))
+      await validateStoryboardGrid(getAbsolutePath(localPath))
     }
     const frameType = imageFrameSlot(params.frameType)
     // 同一帧位上已有更新的生图任务时，旧任务不得覆盖新结果

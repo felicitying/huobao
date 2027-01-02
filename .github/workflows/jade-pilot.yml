@@ -81,7 +81,7 @@ jobs:
           for file in incoming/*; do
             test -f "$file" && test ! -L "$file" || exit 1
             name=$(basename "$file")
-            case "$name" in asset-[0-9]*.webp|grid-[12].webp|clip-[12].mp4|preview.mp4|project.json) ;; *) exit 1 ;; esac
+            case "$name" in asset-[0-9]*.webp|grid-[12].webp|grid-[12]-wide.webp|clip-[12].mp4|preview.mp4|project.json) ;; *) exit 1 ;; esac
             test "$(stat -c %s "$file")" -lt 95000000
             mkdir -p "$root"
             cp "$file" "$root/$name"

@@ -42,6 +42,16 @@ test('local import is isolated, repeatable and preserves user edits', async()=>{
     db.update(schema.dramas).set({title:'修改后的标题',style:'anime'}).where(eq(schema.dramas.id,projects[0].id)).run()
     assert.deepEqual(importAcceptance(),{created:0,updated:0,skipped:first.created,assets:0,images:0})
     assert.equal(db.select().from(schema.dramas).where(eq(schema.dramas.id,projects[0].id)).get()?.title,'修改后的标题')
+    // Simulate an earlier installation with the original empty asset slots and a custom local edit.
+    const hero=db.select().from(schema.characters).where(eq(schema.characters.dramaId,pilot.id)).all().find(c=>c.name==='哪吒')!
+    const local=db.select().from(schema.props).where(eq(schema.props.dramaId,pilot.id)).all().find(p=>p.name==='莲花')!
+    db.update(schema.dramas).set({metadata:JSON.stringify({acceptanceStyle:'jade-pilot-v2'})}).where(eq(schema.dramas.id,pilot.id)).run()
+    db.update(schema.characters).set({imageUrl:null,localPath:null,finalPrompt:null}).where(eq(schema.characters.id,hero.id)).run()
+    db.update(schema.props).set({imageUrl:'user.webp'}).where(eq(schema.props.id,local.id)).run()
+    assert.equal(importAcceptance().images,1)
+    assert.equal(db.select().from(schema.characters).where(eq(schema.characters.id,hero.id)).get()?.imageUrl,hero.imageUrl)
+    assert.equal(db.select().from(schema.props).where(eq(schema.props.id,local.id)).get()?.imageUrl,'user.webp')
+    assert.equal(importAcceptance().images,0)
     const older=db.select().from(schema.dramas).where(eq(schema.dramas.style,'film-22')).get()
     assert.ok(older)
     const olderProps=db.select().from(schema.props).where(eq(schema.props.dramaId,older.id)).all()

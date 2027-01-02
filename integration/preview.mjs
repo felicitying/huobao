@@ -114,7 +114,8 @@ try {
       await shots.nth(index).click()
       if (!board.grid) {
         assert.equal(await grid.count(), 0)
-        assert.equal(await modes.count(), 0)
+        await modes.first().click()
+        await page.getByText('本分镜暂无九宫格').waitFor()
         continue
       }
       if (board.clip) await modes.first().click()
@@ -123,7 +124,11 @@ try {
       assert.equal(await grid.locator('..').getAttribute('href'), '/huobao/jade/' + board.grid)
       await grid.evaluate(img => img.decode())
       assert.ok((await grid.boundingBox()).height >= 160)
+      assert.ok(await grid.locator('xpath=ancestor::div[contains(@class,"ws-editor-col")]').count())
+      if (board.gridRatio === '16:9') assert.ok(await grid.evaluate(img=>img.naturalWidth*9===img.naturalHeight*16))
       await modes.last().click()
+      await page.locator('.nle-prompt-pane').waitFor()
+      assert.equal(await grid.count(),0)
       await page.locator(board.clip ? '.nle-monitor-video' : '.nle-monitor-empty').waitFor()
       await modes.first().click()
       await grid.waitFor()
