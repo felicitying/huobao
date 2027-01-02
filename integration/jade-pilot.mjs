@@ -17,7 +17,7 @@ async function excerpt(ensure){
 }
 export async function runPilot(ctx){
   const {api,page,create,style,poll,ensure,clean,step,base,sharp,issue,videoReady}=ctx
-  const {phase}=await read('integration/jade-request.json')
+  const {phase,revision}=await read('integration/jade-request.json')
   const run=process.env.GITHUB_RUN_ID
   step('source video-configured='+videoReady)
   const prior=await read('frontend/app/public/jade/project.json').catch(e=>{if(e.code!=='ENOENT')throw e})
@@ -26,7 +26,7 @@ export async function runPilot(ctx){
   const save=()=>writeFile(join(folder,'project.json'),JSON.stringify(p,null,2)+'\n')
   const drama_id=await create(page,style)
   await api('/dramas/'+drama_id,{title,aspect_ratio:'9:16'},'PUT')
-  const ep=await api('/episodes',{drama_id,title:'莲花重生',segment_duration_sec:30,storyboard_count:3,resolution:'720p'})
+  const ep=await api('/episodes',{drama_id,title:'莲花重生',segment_duration_sec:30,storyboard_count:3,resolution:phase==='videos'?'1080p':'720p'})
   const path='/episodes/'+ep.id
   const chat=(type,message)=>api('/agent/'+type+'/chat',{drama_id,episode_id:ep.id,message})
   const episode=async()=>(await api('/dramas/'+drama_id)).episodes.find(x=>x.id===ep.id)
@@ -128,7 +128,7 @@ export async function runPilot(ctx){
       await recut({p,api,ep,path,save,step,ensure})
     }
     const {media}=await import('./jade-media.mjs')
-    return media(ctx,{p,folder,save,drama_id,ep,path,ids,phase,run})
+    return media(ctx,{p,folder,save,drama_id,ep,path,ids,phase,run,revision})
   }
   ensure(phase==='assets','phase')
   for(const [role,match] of [['character',/哪吒/],['scene',/洞/],['prop',/莲|金丹/]]){

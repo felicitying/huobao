@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import ffprobe from '../backend/node_modules/ffprobe-static/index.js'
 
-export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run}){
+export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run,revision}){
   const {api,ensure,temp,sharp,poll,issue,style,step,base,videoReady}=ctx
   const incoming=join(temp,'static','uploads')
   await mkdir(incoming,{recursive:true})
@@ -43,6 +43,8 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run})
     const j=await api('/tasks/'+id)
     if(j.status==='failed'){
       const msg=String(j.errorMsg||j.error_msg||'')
+      const category=/时长|duration|seconds/i.test(msg)?'duration':/参考图|reference|upload/i.test(msg)?'reference':/模型|model/i.test(msg)?'model':issue(msg)
+      step('failed '+category+' remote='+!!(j.taskId||j.task_id)+' delivered='+!!(j.resultUrl||j.result_url)+' code='+String(j.errorCode||'').replace(/[^a-z_]/g,'').slice(0,28))
       ensure(false, /并发|繁忙|busy|concurr/i.test(msg)?'capacity':/审核|安全|moderat/i.test(msg)?'moderation':/模型|model/i.test(msg)?'model':issue(msg))
     }
     return j.status==='completed'&&j
@@ -79,14 +81,19 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run})
     }
     ensure(phase==='videos'&&plan&&p.plan.reduce((a,b)=>a+b,0)===30&&p.boards.slice(0,2).every(x=>x.grid),'video-preflight')
     if(b.videoRun)continue
+    if (i===1 && (revision===5 || !p.boards[0].clip)) break
+    if (i===1 && p.boards[0].videoRun===run) break
     const storyboard_id=live[i]
-    const prompt='仅输出完整单幅动态画面，参考图只用于角色造型和场景连续，禁止出现网格、拼图、字幕、音乐。全程完整着装。仅保留中文对白与环境音。\n'+b.video_prompt
+    const continuity=i===0?'镜头一开始就是指尖穿入石阶，哪吒从头到尾是有青白透光边缘的魂影，师父与童子始终实体。最后一句在第29秒前完整说完。尾秒跟拍背向镜头的青衣童子走向洞口，袖口从右向左极近掠过，最后一帧青灰布料自然遮满全画，保留衣料摩擦和山风，不黑场。':'从青衣童子进洞开始。两枝粉白莲花、三片荷叶、一粒金丹。唯一魂影入莲后消失，莲破才出现一个有实体的哪吒。'
+    const prompt=continuity+'清透三维国漫。参考图从左向右逐行读，只用作动作次序、脸型和光色参考。开场直接进入第一个动作。以35mm视角在洞内建立左徒右师轴线，柔暖右后光，体积雾克制。切镜须有视线或动作动机，呼吸和目光先于台词。少年清亮略颤，师父低沉温和，普通话，洞内短混响，声音无削波。仅输出完整单幅动态画面，参考图只用于角色造型和场景连续，禁止出现网格、拼图、字幕、音乐。全程完整着装。仅保留中文对白与环境音。\n'+b.video_prompt
     const reference_image_urls=[await reference(b.grid)]
     step('video '+(i+1))
     b.videoRun=run
     await save()
-    const task=await api('/tasks',{type:'video',drama_id,storyboard_id,prompt,duration:30,aspect_ratio:'9:16',resolution:'720p',generate_audio:true,reference_image_urls})
+    const task=await api('/tasks',{type:'video',drama_id,storyboard_id,prompt,duration:30,aspect_ratio:'9:16',resolution:'1080p',generate_audio:true,reference_image_urls})
     const tasks=task.split?.task_ids||[task.id]
+    b.videoRequest=prompt
+    await save()
     ensure(tasks.length===plan.parts.length,'plan-mismatch')
     const result=await poll(async()=>{
       for(const id of tasks)if(!await taskDone(id))return false
@@ -100,7 +107,7 @@ export async function media(ctx, {p,folder,save,drama_id,ep,path,ids,phase,run})
     const seconds=Number(probe.format.duration)
     ensure(stream&&seconds>0,'decode')
     await copyFile(staged,join(folder,file))
-    Object.assign(b,{clip:file,width:stream.width,height:stream.height,seconds})
+    Object.assign(b,{hasAudio:probe.streams.some(s=>s.codec_type==='audio'),clip:file,width:stream.width,height:stream.height,seconds})
     await save()
     ensure(Math.abs(seconds-30)<1&&stream.width<stream.height,'format')
     step('video verified '+seconds+'s')
