@@ -263,12 +263,19 @@ async function run(page,s){
   console.log('SAVED',s.value)
 }
 try{
-  ensure(['check','pilot','batch','repair','priority'].includes(mode),'mode')
+  ensure(['check','pilot','batch','repair','priority','jade'].includes(mode),'mode')
   if(mode!=='check')configs.push(config('text'),config('image'))
+  if(mode==='jade'&&process.env.HUOBAO_VIDEO)configs.push(config('video'))
+  delete process.env.HUOBAO_VIDEO
   delete process.env.HUOBAO_TEXT
   delete process.env.HUOBAO_IMAGE
   const page=await launch()
-  if(mode==='check'){
+  if(mode==='jade'){
+    ensure(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REF==='refs/heads/main','main-only')
+    const {runPilot}=await import('./jade-pilot.mjs')
+    await runPilot({page,create,style:list.find(s=>s.value==='3d-jade'),api,poll,clean,ensure,base,temp,sharp,issue,
+      videoReady:configs.some(c=>c.service_type==='video'),step:x=>{stage=x;reason='unexpected';console.log('JADE '+x)}})
+  }else if(mode==='check'){
     for(const s of list)await create(page,s)
     console.log(list.length+' browser selections and project writes checked, no provider requests.')
   }else{

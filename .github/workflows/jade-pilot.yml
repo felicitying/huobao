@@ -24,3 +24,66 @@ jobs:
           HXY_READY: ${{ secrets.HXYYDS != '' }}
         run: |
           echo "Services text=$TEXT_READY image=$IMAGE_READY video=$VIDEO_READY hxy=$HXY_READY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build deployed application
+        run: |
+          npm ci --prefix backend --no-fund --no-audit
+          npm ci --prefix frontend --no-fund --no-audit
+          npm install --prefix integration --no-save --no-audit --no-fund playwright-core@1.56.1
+          npm run bundle:backend
+          npm run build:frontend
+      - name: Run pilot on the built app
+        env:
+          STYLE_MODE: jade
+          HUOBAO_VIDEO: ${{ secrets.HUOBAO_VIDEO }}
+          HUOBAO_TEXT: ${{ secrets.HUOBAO_TEXT }}
+          HUOBAO_IMAGE: ${{ secrets.HUOBAO_IMAGE }}
+        run: node integration/cloud-styles.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        id: save
+        with:
+          name: jade-output
+          path: integration/jade-output/
+          if-no-files-found: ignore
+    outputs:
+      artifact: ${{ steps.save.outputs.artifact-id }}
+  persist:
+    needs: pilot
+    if: always() && needs.pilot.outputs.artifact != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: jade-output
+          path: incoming
+      - name: Preserve only decoded images and the public test records
+        run: |
+          set -eu
+          root=frontend/app/public/jade
+          for file in incoming/*; do
+            test -f "$file" && test ! -L "$file" || exit 1
+            name=$(basename "$file")
+            case "$name" in asset-[0-9]*.webp|grid-[12].webp|clip-[12].mp4|project.json) ;; *) exit 1 ;; esac
+            test "$(stat -c %s "$file")" -lt 95000000
+            mkdir -p "$root"
+            cp "$file" "$root/$name"
+          done
+          git add -- "$root"
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Keep Jade pilot $GITHUB_RUN_ID assets and records"
+          for attempt in 1 2 3 4; do
+            git pull --rebase origin main
+            git push origin HEAD:main && exit 0
+            sleep 4
+          done
+          exit 1
